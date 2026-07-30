@@ -12,9 +12,11 @@ _端到端加密 • macOS / Windows • 文本 / 图片 / 文件 / 富文本_
 
 ---
 
-ClipBridge 让你在多台设备之间实时同步剪贴板：在 Mac 上复制，到 Windows 上直接粘贴。
+<img src="./app.png" alt="剪驿 ClipBridge  主界面" width="500">
 
-服务端跑在你自己的服务器上，剪贴板内容在设备本地加密后才发出——服务器只负责转发，看不到你复制了什么。
+剪驿为 macOS 与 Windows 提供无缝、私密的跨设备剪贴板体验。内容在设备之间自然流转，无需改变既有的复制与粘贴习惯。
+
+所有剪贴板内容均在离开设备前完成端到端加密，并且只在目标设备上解密。自托管服务端仅承担密文中继，始终无法读取内容本身。
 
 ## ✨ 特性
 
@@ -52,13 +54,13 @@ docker compose logs clipbridge
 
 ### 2. 安装客户端
 
-从 [Releases](https://github.com/mokeyjay/ClipBridge/releases) 下载对应压缩包：
+从 [Releases](https://github.com/mokeyjay/ClipBridge/releases) 下载当前预发布版本 `v0.1.0-beta.4` 对应的压缩包：
 
 | 平台 | 下载文件 |
 | --- | --- |
-| macOS 13+（Apple Silicon） | `ClipBridge_<version>_macos_arm64.zip` |
-| macOS 13+（Intel） | `ClipBridge_<version>_macos_amd64.zip` |
-| Windows 10 22H2+ / 11（amd64） | `ClipBridge_<version>_windows_amd64.zip` |
+| macOS 13+（Apple Silicon） | `ClipBridge_v0.1.0-beta.4_macos_arm64.zip` |
+| macOS 13+（Intel） | `ClipBridge_v0.1.0-beta.4_macos_amd64.zip` |
+| Windows 10 22H2+ / 11（amd64） | `ClipBridge_v0.1.0-beta.4_windows_amd64.zip` |
 
 > Windows 10 如果没装过 WebView2 Runtime 需要补一下；Windows 11 已内置。
 

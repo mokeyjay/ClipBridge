@@ -8,14 +8,14 @@
 # 运行要求：目标机需安装 WebView2 运行时（Windows 11 内置；Windows 10 需安装一次）。
 #
 # 可选环境变量（CI 发布时使用）：
-#   APP_VERSION   版本号，注入二进制；默认 0.1.0
+#   APP_VERSION   版本号，注入二进制；默认 v0.1.0-beta.4
 #   TARGET_ARCH   目标架构：amd64 | arm64；默认 amd64
 #   SKIP_FRONTEND 非空则跳过前端构建
 set -euo pipefail
 
 cd "$(dirname "$0")"
 OUT="bin/ClipBridge.exe"
-APP_VERSION="${APP_VERSION:-0.1.0}"
+APP_VERSION="${APP_VERSION:-v0.1.0-beta.4}"
 TARGET_ARCH="${TARGET_ARCH:-amd64}"
 
 if [ -z "${SKIP_FRONTEND:-}" ]; then

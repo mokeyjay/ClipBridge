@@ -27,7 +27,7 @@ ClipBridge 服务端提供官方 Docker 镜像，适合自托管到任意 Linux 
 ## 快速开始：docker run
 
 ```bash
-CLIPBRIDGE_VERSION=0.1-beta.2
+CLIPBRIDGE_VERSION=0.1.0-beta.4
 docker run -d --name clipbridge \
   --restart unless-stopped \
   -p 8443:8443 \
@@ -53,7 +53,7 @@ docker logs clipbridge
 ```yaml
 services:
   clipbridge:
-    image: ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION:-0.1-beta.2}
+    image: ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION:-0.1.0-beta.4}
     container_name: clipbridge
     restart: unless-stopped
     ports:
@@ -155,7 +155,7 @@ docker compose start clipbridge
 
 ```bash
 docker stop clipbridge
-CLIPBRIDGE_VERSION=0.1-beta.2
+CLIPBRIDGE_VERSION=0.1.0-beta.4
 docker run --rm -v clipbridge-data:/data \
   "ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION}" -reset-admin-password
 docker start clipbridge
