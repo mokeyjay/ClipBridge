@@ -33,7 +33,9 @@ import {
   RiTimeLine,
   type RemixiconComponentType,
 } from "@remixicon/react";
+import { Tooltip } from "@heroui/react";
 import { Browser } from "@wailsio/runtime";
+import type { StatusDTO } from "../api";
 import { useI18n } from "../i18n";
 
 // 统一图标层：第三方图标库 Remix Icon。页面仍按语义 name 引用，这里集中映射，
@@ -130,28 +132,86 @@ export function InfoRow({
   );
 }
 
-// StatusChip 在顶栏右侧展示连接状态（圆点 + 文案）。
-const DOT_CLASS: Record<string, string> = {
+// StatusChipState 是顶栏连接标签支持的短状态集合。
+type StatusChipState = "connected" | "connecting" | "retrying" | "paused" | "unpaired" | "blocked" | "error";
+
+const DOT_CLASS: Record<StatusChipState, string> = {
   connected: "bg-success",
   connecting: "bg-accent animate-pulse",
+  retrying: "bg-warning animate-pulse",
   paused: "bg-warning",
   unpaired: "bg-default-400",
+  blocked: "bg-danger",
   error: "bg-danger",
 };
-export function StatusChip({ state }: { state: string }) {
+
+// statusChipState 将后端状态压缩为适合顶栏展示的短状态。
+function statusChipState(status: StatusDTO | null): StatusChipState {
+  if (!status?.paired) return "unpaired";
+  if (status.paused) return "paused";
+  if (status.connected) return "connected";
+  if (status.server_fp_mismatch) return "blocked";
+  if (status.last_error.startsWith("连接失败:")) return "retrying";
+  if (status.last_error) return "error";
+  return "connecting";
+}
+
+// StatusChip 在顶栏展示短状态，并通过 HeroUI Tooltip 提供连接目标、错误等详情。
+export function StatusChip({ status }: { status: StatusDTO | null }) {
   const { t } = useI18n();
-  const labelKey: Record<string, "status_connected" | "status_connecting" | "status_paused" | "status_unpaired" | "status_error"> = {
+  const state = statusChipState(status);
+  const labelKey: Record<
+    StatusChipState,
+    "status_connected" | "status_connecting" | "status_retrying" | "status_paused" | "status_unpaired" | "status_blocked" | "status_error"
+  > = {
     connected: "status_connected",
     connecting: "status_connecting",
+    retrying: "status_retrying",
     paused: "status_paused",
     unpaired: "status_unpaired",
+    blocked: "status_blocked",
     error: "status_error",
   };
-  return (
+  const label = t(labelKey[state]);
+  const server = [status?.server_name, status?.server_url].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ");
+  const recentError = status?.last_error.replace(/^连接失败:\s*/, "") || "";
+  let detail = "";
+  if (state === "connected") {
+    detail = server ? t("status_detail_connected").replace("{server}", server) : t("status_detail_connected_default");
+  } else if (state === "connecting") {
+    detail = server ? t("status_detail_connecting").replace("{server}", server) : t("status_detail_connecting_default");
+  } else if (state === "retrying") {
+    detail = t("status_detail_retrying").replace("{error}", recentError);
+  } else if (state === "paused") {
+    detail = t(status?.connected ? "status_detail_paused_connected" : "status_detail_paused_disconnected");
+  } else if (state === "blocked") {
+    detail = status?.last_error || t("status_detail_blocked");
+  } else if (state === "error") {
+    detail = status?.last_error || t("status_detail_error");
+  } else {
+    detail = t("status_detail_unpaired");
+  }
+  if (recentError && (state === "connected" || state === "paused")) {
+    detail += `；${t("status_detail_recent_error").replace("{error}", recentError)}`;
+  }
+
+  const chip = (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-default-100 px-2.5 py-1 text-[12px] font-medium text-foreground-secondary">
-      <span className={`size-[7px] rounded-full ${DOT_CLASS[state] ?? DOT_CLASS.unpaired}`} />
-      {t(labelKey[state] ?? "status_unpaired")}
+      <span className={`size-[7px] rounded-full ${DOT_CLASS[state]}`} />
+      {label}
     </span>
+  );
+
+  return (
+    <Tooltip delay={250} closeDelay={100}>
+      <Tooltip.Trigger className="no-drag rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        {chip}
+      </Tooltip.Trigger>
+      <Tooltip.Content placement="bottom" showArrow className="z-50 max-w-[340px] whitespace-normal break-words text-[12px] leading-relaxed">
+        <Tooltip.Arrow />
+        {detail}
+      </Tooltip.Content>
+    </Tooltip>
   );
 }
 

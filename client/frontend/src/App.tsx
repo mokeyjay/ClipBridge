@@ -45,14 +45,6 @@ export function App() {
     }
   }, [theme]);
 
-  const paired = status?.paired ?? false;
-  const headerState = !paired
-    ? "unpaired"
-    : status?.paused
-      ? "paused"
-      : status?.connected
-        ? "connected"
-        : "connecting";
   const isWindows = status?.platform === "windows";
   // 发现新版本时的顶栏入口：mac 放在连接状态左侧，Windows 放在连接状态右侧。
   const updateBadge = status?.update_available ? (
@@ -80,7 +72,7 @@ export function App() {
         <div className="flex items-center gap-2">
           {isWindows ? (
             <>
-              <StatusChip state={headerState} />
+              <StatusChip status={status} />
               {updateBadge}
             </>
           ) : (
@@ -110,7 +102,7 @@ export function App() {
           ) : (
             <>
               {updateBadge}
-              <StatusChip state={headerState} />
+              <StatusChip status={status} />
             </>
           )}
         </div>
