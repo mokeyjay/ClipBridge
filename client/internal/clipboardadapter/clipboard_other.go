@@ -9,30 +9,27 @@ import (
 )
 
 // WatchClipboard emits text and image change events via golang.design. Rich text
-// (RTF/HTML) and file URLs are macOS-only, so non-darwin builds report only
-// Text and Image kinds. Ends when ctx is cancelled (both source channels close).
+// (RTF/HTML) and file URLs are unsupported here, so other platforms report only
+// Text and Image kinds. Ends when ctx is cancelled or the source channel closes.
 func (s *System) WatchClipboard(ctx context.Context) <-chan ClipEvent {
 	out := make(chan ClipEvent, 1)
-	txt := clipboard.Watch(ctx, clipboard.FmtText)
-	img := clipboard.Watch(ctx, clipboard.FmtImage)
+	changes := clipboard.Watch(ctx, clipboard.FmtText, clipboard.FmtImage)
 	go func() {
 		defer close(out)
-		for txt != nil || img != nil {
+		for {
 			select {
 			case <-ctx.Done():
 				return
-			case b, ok := <-txt:
+			case change, ok := <-changes:
 				if !ok {
-					txt = nil
-					break
+					return
 				}
-				emit(ctx, out, ClipEvent{Kind: KindText, Text: string(b)})
-			case b, ok := <-img:
-				if !ok {
-					img = nil
-					break
+				switch change.Format {
+				case clipboard.FmtText:
+					emit(ctx, out, ClipEvent{Kind: KindText, Text: string(change.Bytes)})
+				case clipboard.FmtImage:
+					emit(ctx, out, ClipEvent{Kind: KindImage, Image: change.Bytes})
 				}
-				emit(ctx, out, ClipEvent{Kind: KindImage, Image: b})
 			}
 		}
 	}()

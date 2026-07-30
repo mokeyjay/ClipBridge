@@ -12,7 +12,7 @@
     "@heroui/react": "^3.2.2",
     "@heroui/styles": "^3.2.2",
     "@remixicon/react": "^4.9.0",
-    "@wailsio/runtime": "3.0.0-alpha.94",
+    "@wailsio/runtime": "3.0.0-alpha2.117",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tailwind-variants": "^3.1.1"
