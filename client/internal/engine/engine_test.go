@@ -170,8 +170,12 @@ func newFakeServer(t *testing.T) *fakeServer {
 	})
 	mux.HandleFunc("GET /api/v1/clipboard/deliveries/{id}/content", func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
-		ct := f.contents[r.PathValue("id")]
+		ct, ok := f.contents[r.PathValue("id")]
 		f.mu.Unlock()
+		if !ok {
+			w.WriteHeader(404) // 内容不存在按真实服务端行为返回 404，而非 200 空体
+			return
+		}
 		w.Header().Set("Content-Type", "application/octet-stream")
 		_, _ = w.Write(ct)
 	})

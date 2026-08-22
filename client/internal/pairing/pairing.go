@@ -38,6 +38,8 @@ type Request struct {
 const (
 	pollInterval = 2 * time.Second
 	pollTimeout  = 5 * time.Minute
+	// maxPollFailures 是放弃前允许的连续轮询失败次数（约 10 秒的网络中断）。
+	maxPollFailures = 5
 )
 
 // Run executes the full pairing flow and persists credentials on success. It
@@ -68,21 +70,29 @@ func run(ctx context.Context, store *credstore.Store, req Request, interval time
 	}
 
 	deadline := time.Now().Add(pollTimeout)
+	// 配对要等用户去 Web 后台点确认，这一等最长 5 分钟。中途一次网络抖动就把整个流程
+	// 判死、逼用户从头再输一遍配对码，太脆弱；连续失败到阈值才认为是真的断了。
+	failures := 0
 	for {
 		result, err := client.PollPairing(ctx, submitted.RequestID, submitted.PollToken)
 		if err != nil {
-			return nil, fmt.Errorf("pairing: 轮询配对结果: %w", err)
-		}
-		switch result.Status {
-		case protocol.PairingRequestConfirmed:
-			if result.Device == nil || result.DeviceToken == "" {
-				return nil, errors.New("pairing: 确认响应缺少设备或令牌")
+			failures++
+			if failures >= maxPollFailures {
+				return nil, fmt.Errorf("pairing: 轮询配对结果: %w", err)
 			}
-			return persist(store, req, pubB64, result)
-		case protocol.PairingRequestRejected:
-			return nil, ErrRejected
-		case protocol.PairingRequestExpired:
-			return nil, ErrExpired
+		} else {
+			failures = 0
+			switch result.Status {
+			case protocol.PairingRequestConfirmed:
+				if result.Device == nil || result.DeviceToken == "" {
+					return nil, errors.New("pairing: 确认响应缺少设备或令牌")
+				}
+				return persist(store, req, pubB64, result)
+			case protocol.PairingRequestRejected:
+				return nil, ErrRejected
+			case protocol.PairingRequestExpired:
+				return nil, ErrExpired
+			}
 		}
 		if time.Now().After(deadline) {
 			return nil, ErrExpired

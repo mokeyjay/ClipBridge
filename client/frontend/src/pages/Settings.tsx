@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, InputGroup, ListBox, Select, Switch, TextField } from "@heroui/react";
+import { Button, InputGroup, ListBox, Select, TextField } from "@heroui/react";
 import { App as Svc, type SizeSettingDTO, type StatusDTO } from "../api";
 import { useI18n, type LangPref, type TKey } from "../i18n";
 import { toastOK, toastErr, humanError } from "../notify";
@@ -10,13 +10,36 @@ const DIR_TO_KEY: Record<string, string> = { bidirectional: "both", upload_only:
 const KEY_TO_DIR: Record<string, string> = { both: "bidirectional", up: "upload_only", down: "download_only" };
 
 // 裸开关（仅滑块），用于行尾与「跟随账号默认」。
-function Toggle({ on, onChange, isDisabled }: { on: boolean; onChange: (v: boolean) => void; isDisabled?: boolean }) {
+//
+// 这里刻意不用 HeroUI 的 <Switch>：它把 label 的原生 click 转发 preventDefault 掉，改由
+// React Aria 的 usePress 处理点击，而 usePress 会把「width/height=1、pressure=0、detail=0、
+// pointerType=mouse」的 pointerdown 当成屏幕阅读器的虚拟事件直接忽略——WebKit（Wails 在
+// macOS 用的 WKWebView）真实鼠标点击恰好就是这组取值，于是两条路都断掉，开关点了毫无
+// 反应也不报错。HeroUI 的 .switch 样式本身支持 aria-checked，所以改用原生 button 自绘，
+// 外观不变，点击与键盘（空格/回车）交给浏览器原生行为，最稳。
+function Toggle({
+  on,
+  onChange,
+  label,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  // label：开关自身没有可见文字，用所在行的标题作为无障碍名称
+  label?: string;
+}) {
   return (
-    <Switch isSelected={on} onChange={onChange} isDisabled={isDisabled} className="no-drag">
-      <Switch.Control>
-        <Switch.Thumb />
-      </Switch.Control>
-    </Switch>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => onChange(!on)}
+      className="switch switch--md no-drag"
+    >
+      <span className="switch__control">
+        <span className="switch__thumb" />
+      </span>
+    </button>
   );
 }
 
@@ -33,15 +56,17 @@ export function SettingsPage({
 }) {
   const { t } = useI18n();
 
-  // guard：开关 / 单选等变更后只刷新状态，不弹 toast（控件本身即时反馈，弹窗反而吵）。
-  const guard = (p: Promise<unknown>) => p.then(onChange).catch((e) => toastErr(humanError(e)));
+  // guard：开关 / 单选等变更后只刷新状态，不弹 toast（控件本身即时反馈，弹窗反而吵）；
+  // 失败时弹错误。无论成败都刷新，避免设置没生效而开关停在错误位置。
+  const guard = (p: Promise<unknown>) =>
+    p.catch((e) => toastErr(humanError(e))).finally(onChange);
   // guardSaved：仅用于「输入框」类设置（尺寸、文件时长）——输入提交后无即时视觉反馈，
   // 弹「设置已保存」确认更友好。
   const guardSaved = (p: Promise<unknown>) =>
-    p.then(() => {
-      onChange();
-      toastOK(t("toast_saved"));
-    }).catch((e) => toastErr(humanError(e)));
+    p
+      .then(() => toastOK(t("toast_saved")))
+      .catch((e) => toastErr(humanError(e)))
+      .finally(onChange);
 
   const dirOpts: CardOpt[] = [
     { key: "both", title: t("dir_both"), sub: t("dir_both_s"), icon: "refresh" },
@@ -73,10 +98,10 @@ export function SettingsPage({
       {/* 本机开关 + 语言（无分组标题） */}
       <Surface>
         <InfoRow label={t("s_pause")} sub={t("s_pause_sub")}>
-          <Toggle on={status.paused} onChange={(v) => void guard(Svc.SetPaused(v))} />
+          <Toggle label={t("s_pause")} on={status.paused} onChange={(v) => void guard(Svc.SetPaused(v))} />
         </InfoRow>
         <InfoRow label={t("s_autostart")} sub={t("s_autostart_sub")}>
-          <Toggle on={status.autostart} onChange={(v) => void guard(Svc.SetAutostart(v))} />
+          <Toggle label={t("s_autostart")} on={status.autostart} onChange={(v) => void guard(Svc.SetAutostart(v))} />
         </InfoRow>
         <InfoRow label={t("s_lang")}>
           <LanguageSelect />
@@ -212,10 +237,12 @@ function SyncTypes({ status, onChange }: { status: StatusDTO; onChange: () => vo
   const inherit = s.inherit;
   const shown = inherit ? s.inherited ?? [] : s.override ?? [];
 
-  const apply = (vals: string[]) => Svc.SetSyncTypes(false, vals).then(onChange).catch((e) => toastErr(humanError(e)));
+  // 无论成败都刷新，失败时（如「至少选择一种同步类型」）勾选状态才会回到后端的真实值。
+  const apply = (vals: string[]) =>
+    Svc.SetSyncTypes(false, vals).catch((e) => toastErr(humanError(e))).finally(onChange);
   const toggleInherit = (v: boolean) => {
     const p = v ? Svc.SetSyncTypes(true, []) : Svc.SetSyncTypes(false, s.inherited ?? ["text", "image", "file", "rich_text"]);
-    p.then(onChange).catch((e) => toastErr(humanError(e)));
+    p.catch((e) => toastErr(humanError(e))).finally(onChange);
   };
 
   const options = TYPE_OPTS.map((o) => ({ value: o.value, title: t(o.titleKey), icon: o.icon }));
@@ -297,7 +324,7 @@ function InheritSwitch({ inherit, onChange }: { inherit: boolean; onChange: (v: 
   return (
     <div className="flex shrink-0 items-center gap-2">
       <span className="text-[11.5px] text-foreground-secondary">{t("inherit_account")}</span>
-      <Toggle on={inherit} onChange={onChange} />
+      <Toggle label={t("inherit_account")} on={inherit} onChange={onChange} />
     </div>
   );
 }
@@ -350,21 +377,45 @@ function ReceivedFolder({ status, onChange }: { status: StatusDTO; onChange: () 
       toastErr(humanError(e));
     }
   };
+  // 恢复默认目录：空字符串即回到配置目录下的 received/。没有这个入口的话，用户一旦
+  // 选过自定义目录就再也回不去了（只能重置整个客户端）。
+  const useDefault = async () => {
+    try {
+      await Svc.SetTempDir("");
+      toastOK(t("toast_saved"));
+      onChange();
+    } catch (e) {
+      toastErr(humanError(e));
+    }
+  };
   return (
     <InfoRow label={t("s_folder")} sub={t("s_folder_sub")} align="start">
-      <TextField value={status.received_dir || ""} isReadOnly aria-label={t("s_folder")} className="w-[320px] max-w-full">
-        <InputGroup>
-          <InputGroup.Prefix>
-            <Icon name="folder" size={15} />
-          </InputGroup.Prefix>
-          <InputGroup.Input className="mono no-drag text-[11.5px]" />
-          <InputGroup.Suffix className="p-0.5">
-            <Button size="sm" variant="ghost" className="no-drag" onPress={() => void browse()}>
-              {t("btn_browse")}
-            </Button>
-          </InputGroup.Suffix>
-        </InputGroup>
-      </TextField>
+      <div className="flex w-[320px] max-w-full flex-col items-end gap-1">
+        <TextField value={status.received_dir || ""} isReadOnly aria-label={t("s_folder")} className="w-full">
+          <InputGroup>
+            <InputGroup.Prefix>
+              <Icon name="folder" size={15} />
+            </InputGroup.Prefix>
+            <InputGroup.Input className="mono no-drag text-[11.5px]" />
+            <InputGroup.Suffix className="p-0.5">
+              <Button size="sm" variant="ghost" className="no-drag" onPress={() => void browse()}>
+                {t("btn_browse")}
+              </Button>
+            </InputGroup.Suffix>
+          </InputGroup>
+        </TextField>
+        {!!status.temp_dir && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="no-drag h-6 min-h-0 gap-1 px-2 text-[11.5px]"
+            onPress={() => void useDefault()}
+          >
+            <Icon name="refresh" size={12} />
+            {t("btn_use_default")}
+          </Button>
+        )}
+      </div>
     </InfoRow>
   );
 }
@@ -372,31 +423,46 @@ function ReceivedFolder({ status, onChange }: { status: StatusDTO; onChange: () 
 // ---------- 文件保持时长（纯本地） ----------
 function FileRetention({ status, onChange }: { status: StatusDTO; onChange: () => void }) {
   const { t } = useI18n();
-  const [days, setDays] = useState(String(status.file_ttl_days || status.inherited_file_ttl_days || 7));
+  const inheritedDays = status.inherited_file_ttl_days || 7;
+  const [days, setDays] = useState(String(status.file_ttl_days || inheritedDays));
 
   useEffect(() => {
     setDays(String(status.file_ttl_days || status.inherited_file_ttl_days || 7));
   }, [status.file_ttl_days, status.inherited_file_ttl_days]);
 
+  const save = (inherit: boolean, n: number) =>
+    Svc.SetFileRetention(inherit, n)
+      .then(() => toastOK(t("toast_saved")))
+      .catch((e) => toastErr(humanError(e)))
+      .finally(onChange);
+
+  // 失焦/回车提交。值没变就不提交——否则点一下输入框再点别处也会弹一次「设置已保存」。
   const commit = () => {
     let n = Number(days);
     if (!n || n < 1) n = 1;
     if (n > 365) n = 365;
-    Svc.SetFileRetention(false, n)
-      .then(() => {
-        onChange();
-        toastOK(t("toast_saved"));
-      })
-      .catch((e) => toastErr(humanError(e)));
+    if (String(n) !== days) setDays(String(n));
+    if (!status.file_ttl_inherit && n === status.file_ttl_days) return;
+    void save(false, n);
   };
 
   return (
     <InfoRow label={t("s_filettl")} sub={t("s_filettl_sub")}>
-      <TextField value={days} onChange={(v) => setDays(v.replace(/[^\d]/g, ""))} aria-label={t("s_filettl")} className="w-[120px]">
+      {/* 与其他同步策略一致的「跟随账号默认」开关：此前只能本地覆盖，一旦填过天数
+          就再也回不到账号默认（后端一直支持，只是界面上没有入口）。 */}
+      <InheritSwitch inherit={status.file_ttl_inherit} onChange={(v) => void save(v, Number(days) || inheritedDays)} />
+      <TextField
+        value={status.file_ttl_inherit ? String(inheritedDays) : days}
+        onChange={(v) => setDays(v.replace(/[^\d]/g, ""))}
+        isDisabled={status.file_ttl_inherit}
+        aria-label={t("s_filettl")}
+        className="w-[120px]"
+      >
         <InputGroup>
           <InputGroup.Input
             className="no-drag"
             inputMode="numeric"
+            placeholder={String(inheritedDays)}
             onBlur={commit}
             onKeyDown={(e) => {
               if (e.key === "Enter") commit();

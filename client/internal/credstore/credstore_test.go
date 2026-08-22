@@ -103,16 +103,16 @@ func TestProfileDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load profile: %v", err)
 	}
-	if p.Theme != "system" || p.SyncDirection != "bidirectional" {
+	if p.SyncDirection != "bidirectional" || p.NotifyPolicy != "default" {
 		t.Errorf("defaults = %+v", p)
 	}
 	p.Paused = true
-	p.Theme = "dark"
+	p.Language = "en"
 	if err := s.SaveProfile(p); err != nil {
 		t.Fatalf("save profile: %v", err)
 	}
 	got, _ := s.LoadProfile()
-	if !got.Paused || got.Theme != "dark" {
+	if !got.Paused || got.Language != "en" {
 		t.Errorf("profile round-trip = %+v", got)
 	}
 }

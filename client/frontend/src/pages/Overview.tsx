@@ -105,7 +105,7 @@ function ConnectFlow({ onPaired }: { onPaired: () => void }) {
           <Hero icon="shield" title={t("verify_title")} sub={t("verify_sub")} />
           <div>
             <div className="mb-1.5 ml-1 text-[13px] font-semibold text-foreground">{t("cert_fp")}</div>
-            <div className="mono break-all rounded-2xl border border-default-200 bg-default-100/50 px-3.5 py-3 text-[13px] leading-relaxed">
+            <div className="mono break-all rounded-2xl border border-default-200 bg-default-100 px-3.5 py-3 text-[13px] leading-relaxed">
               {fp}
             </div>
           </div>
@@ -185,8 +185,13 @@ function PairedOverview({ status, onChange }: { status: StatusDTO; onChange: () 
     return () => clearInterval(id);
   }, []);
 
+  // 恢复同步：失败（如配置写入失败）要提示，否则按钮点了像没反应。
   const resume = async () => {
-    await Svc.SetPaused(false);
+    try {
+      await Svc.SetPaused(false);
+    } catch (e) {
+      toastErr(humanError(e));
+    }
     onChange();
   };
 
@@ -385,36 +390,34 @@ function ServerFPMismatchBanner({ status, onChange }: { status: StatusDTO; onCha
         </Button>
       </Alert>
 
-      <Modal>
-        <Modal.Backdrop isOpen={confirm} onOpenChange={(o) => !o && setConfirm(false)}>
-          <Modal.Container>
-            <Modal.Dialog>
-              <Modal.CloseTrigger />
-              <Modal.Header>
-                <div className="mx-auto mb-2 grid size-12 place-items-center rounded-full bg-danger/12 text-danger">
-                  <Icon name="shieldAlert" size={24} />
-                </div>
-                <Modal.Heading className="text-center">{t("fp_trust_title")}</Modal.Heading>
-              </Modal.Header>
-              <Modal.Body>
-                <p className="text-center text-[12.5px] text-foreground-secondary">{t("fp_trust_body")}</p>
-                <div className="mono mt-3 break-all rounded-xl bg-default-100/60 px-3.5 py-3 text-[12px] leading-relaxed">
-                  {status.new_server_fingerprint}
-                </div>
-              </Modal.Body>
-              <Modal.Footer>
-                <Button variant="tertiary" className="no-drag" onPress={() => setConfirm(false)} isDisabled={busy}>
-                  {t("btn_cancel")}
-                </Button>
-                <Button variant="danger" className="no-drag" onPress={() => void trust()} isDisabled={busy}>
-                  {busy ? <Spinner /> : <Icon name="shield" size={14} />}
-                  {t("fp_trust_confirm")}
-                </Button>
-              </Modal.Footer>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      </Modal>
+      <Modal.Backdrop isOpen={confirm} onOpenChange={(o) => !o && setConfirm(false)}>
+        <Modal.Container>
+          <Modal.Dialog>
+            <Modal.CloseTrigger />
+            <Modal.Header>
+              <div className="mx-auto mb-2 grid size-12 place-items-center rounded-full bg-danger/12 text-danger">
+                <Icon name="shieldAlert" size={24} />
+              </div>
+              <Modal.Heading className="text-center">{t("fp_trust_title")}</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>
+              <p className="text-center text-[12.5px] text-foreground-secondary">{t("fp_trust_body")}</p>
+              <div className="mono mt-3 break-all rounded-xl bg-default-100 px-3.5 py-3 text-[12px] leading-relaxed">
+                {status.new_server_fingerprint}
+              </div>
+            </Modal.Body>
+            <Modal.Footer>
+              <Button variant="tertiary" className="no-drag" onPress={() => setConfirm(false)} isDisabled={busy}>
+                {t("btn_cancel")}
+              </Button>
+              <Button variant="danger" className="no-drag" onPress={() => void trust()} isDisabled={busy}>
+                {busy ? <Spinner /> : <Icon name="shield" size={14} />}
+                {t("fp_trust_confirm")}
+              </Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </>
   );
 }
@@ -464,36 +467,34 @@ function PeerMismatchBanner({
         </Button>
       </Alert>
 
-      <Modal>
-        <Modal.Backdrop isOpen={confirm} onOpenChange={(o) => !o && setConfirm(false)}>
-          <Modal.Container>
-            <Modal.Dialog>
-              <Modal.CloseTrigger />
-              <Modal.Header>
-                <div className="mx-auto mb-2 grid size-12 place-items-center rounded-full bg-warning/15 text-warning">
-                  <Icon name="shieldAlert" size={24} />
-                </div>
-                <Modal.Heading className="text-center">{t("peer_trust_title")}</Modal.Heading>
-              </Modal.Header>
-              <Modal.Body>
-                <p className="text-center text-[12.5px] text-foreground-secondary">{t("peer_trust_body")}</p>
-                <div className="mono mt-3 break-all rounded-xl bg-default-100/60 px-3.5 py-3 text-[12px] leading-relaxed">
-                  {m.new_fingerprint}
-                </div>
-              </Modal.Body>
-              <Modal.Footer>
-                <Button variant="tertiary" className="no-drag" onPress={() => setConfirm(false)} isDisabled={busy}>
-                  {t("btn_cancel")}
-                </Button>
-                <Button className="no-drag" onPress={() => void trust()} isDisabled={busy}>
-                  {busy ? <Spinner /> : <Icon name="shield" size={14} />}
-                  {t("peer_trust_btn")}
-                </Button>
-              </Modal.Footer>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      </Modal>
+      <Modal.Backdrop isOpen={confirm} onOpenChange={(o) => !o && setConfirm(false)}>
+        <Modal.Container>
+          <Modal.Dialog>
+            <Modal.CloseTrigger />
+            <Modal.Header>
+              <div className="mx-auto mb-2 grid size-12 place-items-center rounded-full bg-warning/15 text-warning">
+                <Icon name="shieldAlert" size={24} />
+              </div>
+              <Modal.Heading className="text-center">{t("peer_trust_title")}</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>
+              <p className="text-center text-[12.5px] text-foreground-secondary">{t("peer_trust_body")}</p>
+              <div className="mono mt-3 break-all rounded-xl bg-default-100 px-3.5 py-3 text-[12px] leading-relaxed">
+                {m.new_fingerprint}
+              </div>
+            </Modal.Body>
+            <Modal.Footer>
+              <Button variant="tertiary" className="no-drag" onPress={() => setConfirm(false)} isDisabled={busy}>
+                {t("btn_cancel")}
+              </Button>
+              <Button className="no-drag" onPress={() => void trust()} isDisabled={busy}>
+                {busy ? <Spinner /> : <Icon name="shield" size={14} />}
+                {t("peer_trust_btn")}
+              </Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
     </>
   );
 }
@@ -528,8 +529,8 @@ function RecordRow({ r, lang }: { r: HistoryDTO; lang: "zh" | "en" }) {
   const ignored = st === "ignored";
   const failed = st === "failed";
   // 图标底色按状态/方向着色：失败=红，忽略=中性灰底，上传=蓝，下载=绿。
-  // 注意：HeroUI v3 没有 default-100/200 数值刻度（那些类是无效的，导致此前忽略态
-  // 图标毫无底色），故中性色改用真实的 foreground token 加透明度。
+  // 中性色直接用 foreground token 加透明度（default 数值色阶由 globals.css 补齐，
+  // 这里保持现状即可）。
   const iconTone = failed
     ? "bg-danger/10 text-danger"
     : ignored

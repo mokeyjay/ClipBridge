@@ -105,6 +105,10 @@ const (
 	DetailUnwrapFailed       = "unwrap_failed"
 	DetailDecryptFailed      = "decrypt_failed"
 	DetailSaveFailed         = "save_failed"
+	DetailDownloadFailed     = "download_failed"
+	DetailClipWriteFailed    = "clip_write_failed"
+	DetailNoUsableTarget     = "no_usable_target"
+	DetailReadPendingFailed  = "read_pending_failed"
 )
 
 // confirmWindow bounds how long a deferred over-threshold item waits for the
@@ -621,6 +625,10 @@ func (e *Engine) uploadPrepared(ctx context.Context, p *preparedUpload) error {
 		return err
 	}
 	var deliveries []protocol.DeliveryTarget
+	// unusable 记录「公钥可信但技术上无法投递」的目标（公钥损坏 / 封装失败），与
+	// 「没有在线目标」区分开：前者是设备侧的真实故障，笼统报「无可信在线目标」会让
+	// 用户以为对端没开机，白白排查半天。
+	unusable := 0
 	for _, tgt := range targetsResp.Targets {
 		if !e.trustTarget(tgt.DeviceID, tgt.DeviceName, tgt.HPKEPublicKey) {
 			e.record("upload", p.ct, p.sizeBytes, StatusFailed, DetailTargetFpMismatch)
@@ -628,15 +636,21 @@ func (e *Engine) uploadPrepared(ctx context.Context, p *preparedUpload) error {
 		}
 		pub, derr := base64.StdEncoding.DecodeString(tgt.HPKEPublicKey)
 		if derr != nil {
+			unusable++
 			continue
 		}
 		wrapped, werr := e2ee.WrapDEK(pub, p.dek, p.hdr, tgt.DeviceID)
 		if werr != nil {
+			unusable++
 			continue
 		}
 		deliveries = append(deliveries, protocol.DeliveryTarget{TargetDeviceID: tgt.DeviceID, WrappedDEK: base64.StdEncoding.EncodeToString(wrapped)})
 	}
 	if len(deliveries) == 0 {
+		if unusable > 0 {
+			e.recordKeyed(p.itemID, "upload", p.ct, p.sizeBytes, StatusFailed, DetailNoUsableTarget, p.summary)
+			return nil
+		}
 		e.recordKeyed(p.itemID, "upload", p.ct, p.sizeBytes, StatusIgnored, DetailNoTrustedTarget, p.summary)
 		return nil
 	}
@@ -644,6 +658,9 @@ func (e *Engine) uploadPrepared(ctx context.Context, p *preparedUpload) error {
 	// Stream the temp ciphertext file to the server.
 	f, err := os.Open(p.tmpPath)
 	if err != nil {
+		// 加密后的临时文件读不出来（被清理、磁盘异常）：这条内容再也发不出去了，
+		// 必须留一条失败记录，不能让它凭空消失。
+		e.recordKeyed(p.itemID, "upload", p.ct, p.sizeBytes, StatusFailed, DetailReadPendingFailed, p.summary)
 		return err
 	}
 	defer f.Close()
@@ -786,6 +803,7 @@ func (e *Engine) handleDelivery(ctx context.Context, deliveryID string, force bo
 	wrapped, err := base64.StdEncoding.DecodeString(m.WrappedDEK)
 	if err != nil {
 		_ = e.api.Reject(ctx, deliveryID, protocol.RejectDecryptFailed)
+		e.recordKeyed(deliveryID, "download", m.ContentType, m.CiphertextSizeBytes, StatusFailed, DetailUnwrapFailed)
 		return err
 	}
 	hdr := e.header(m.ItemID, m.SourceDeviceID, m.ContentType)
@@ -808,6 +826,9 @@ func (e *Engine) handleDelivery(ctx context.Context, deliveryID string, force bo
 
 	body, err := e.api.DownloadContent(ctx, deliveryID)
 	if err != nil {
+		// 密文取不回来（网络中断等）。这条投递仍留在服务端待取，下次连上会重来，
+		// 但用户此刻确实没收到东西，得在记录里看得见。
+		e.recordKeyed(deliveryID, "download", m.ContentType, m.CiphertextSizeBytes, StatusFailed, DetailDownloadFailed)
 		return err
 	}
 	defer body.Close()
@@ -828,6 +849,12 @@ func (e *Engine) handleDelivery(ctx context.Context, deliveryID string, force bo
 // disk; text/image buffer (modest size).
 func (e *Engine) writeBack(ctx context.Context, deliveryID string, m *protocol.DeliveryManifest, dek []byte, hdr e2ee.Header, meta Metadata, body io.Reader) (string, error) {
 	reject := func() { _ = e.api.Reject(ctx, deliveryID, protocol.RejectDecryptFailed) }
+	// 内容已解密成功、却写不进本机剪贴板（剪贴板被别的进程独占、平台不支持该类型）。
+	// 此时投递已被 reject、服务端不再保留，用户等于什么都没拿到——必须留下失败记录，
+	// 否则界面上会显得「什么都没发生」。
+	clipFailed := func() {
+		e.recordKeyed(deliveryID, "download", m.ContentType, m.CiphertextSizeBytes, StatusFailed, DetailClipWriteFailed)
+	}
 
 	if m.ContentType == protocol.ContentFile {
 		// Stream decrypt → temp file (never buffers the whole file in memory).
@@ -867,6 +894,7 @@ func (e *Engine) writeBack(ctx context.Context, deliveryID string, m *protocol.D
 		e.loopback.remember(imageFingerprint(plain.Bytes()))
 		if err := e.clip.WriteImage(plain.Bytes()); err != nil {
 			reject()
+			clipFailed()
 			return "", err
 		}
 		return summarizeImage(meta.Width, meta.Height), nil
@@ -880,6 +908,7 @@ func (e *Engine) writeBack(ctx context.Context, deliveryID string, m *protocol.D
 		}
 		if err := e.clip.WriteRichText(meta.RichFormat, rich, meta.PlainText); err != nil {
 			reject()
+			clipFailed()
 			return "", err
 		}
 		if s := summarizeText(meta.PlainText); s != "" {
@@ -892,6 +921,7 @@ func (e *Engine) writeBack(ctx context.Context, deliveryID string, m *protocol.D
 		e.loopback.remember(fingerprint(text))
 		if err := e.clip.WriteText(text); err != nil {
 			reject()
+			clipFailed()
 			return "", err
 		}
 		return summarizeText(text), nil

@@ -254,6 +254,12 @@ func (a *App) TestNotification() error {
 	return a.notify("测试通知", "", "如果你看到这条系统通知，说明剪驿的通知已正常工作。")
 }
 
+// NotifyUser 发一条系统通知。供宿主在「没有界面可以弹提示」的场景下告知用户，
+// 典型如托盘菜单里的操作失败（窗口可能根本没打开）。
+//
+//wails:ignore
+func (a *App) NotifyUser(title, body string) { a.sendNotify(title, "", body) }
+
 // sendNotify delivers an OS notification if a notifier is wired (errors ignored).
 func (a *App) sendNotify(title, subtitle, body string) {
 	if a.notify != nil {
@@ -490,6 +496,14 @@ func detailZh(code string) string {
 		return "解密失败"
 	case engine.DetailSaveFailed:
 		return "保存文件失败"
+	case engine.DetailDownloadFailed:
+		return "下载失败"
+	case engine.DetailClipWriteFailed:
+		return "写入剪贴板失败"
+	case engine.DetailNoUsableTarget:
+		return "目标设备的公钥无法使用"
+	case engine.DetailReadPendingFailed:
+		return "读取待发送内容失败"
 	}
 	return ""
 }
@@ -637,6 +651,9 @@ func (a *App) Unpair() error {
 	a.mu.Lock()
 	store := a.store
 	a.mu.Unlock()
+	if store == nil {
+		return errors.New("尚未就绪")
+	}
 	if err := store.Reset(); err != nil {
 		return err
 	}
@@ -644,60 +661,79 @@ func (a *App) Unpair() error {
 	return nil
 }
 
+// saveProfile 把 mutate 应用到本地配置文件并落盘。
+//
+// 这些设置项的行为都已在内存里即时生效，落盘只决定「重启后还记不记得」。所以失败时
+// 的文案要说清这一点——直接报「保存失败」会让用户以为刚才的操作没起作用；而完全不报
+// （改之前的做法）则会让用户下次启动时发现设置莫名其妙变回去了。
+func (a *App) saveProfile(mutate func(*credstore.Profile)) error {
+	a.mu.Lock()
+	store := a.store
+	a.mu.Unlock()
+	if store == nil {
+		return nil // 凭据目录尚未就绪（配对前），内存状态已生效，无处可存也无需报错
+	}
+	p, err := store.LoadProfile()
+	if err != nil {
+		return fmt.Errorf("设置已生效，但读取本地配置失败、无法保存，重启后会还原：%w", err)
+	}
+	mutate(p)
+	if err := store.SaveProfile(p); err != nil {
+		return fmt.Errorf("设置已生效，但写入本地配置失败，重启后会还原：%w", err)
+	}
+	return nil
+}
+
 // SetPaused toggles syncing and persists it to the local profile. Pausing stops
 // both upload (clipboard monitor) and download (pending pulls); resuming pulls any
-// deliveries that queued while paused.
-func (a *App) SetPaused(paused bool) {
+// deliveries that queued while paused. 持久化失败会返回错误（暂停状态本身已生效）。
+func (a *App) SetPaused(paused bool) error {
 	a.mu.Lock()
 	a.paused = paused
-	store := a.store
 	eng, ctx := a.eng, a.rootCtx
 	a.mu.Unlock()
-	if store != nil {
-		if p, err := store.LoadProfile(); err == nil {
-			p.Paused = paused
-			_ = store.SaveProfile(p)
-		}
-	}
+	err := a.saveProfile(func(p *credstore.Profile) { p.Paused = paused })
 	// On resume, pull anything the server still holds for us (deferred while paused).
 	if !paused && eng != nil {
 		go func() { _ = eng.SyncPending(ctx) }()
 	}
 	a.pushStatus()
+	return err
 }
 
 // SetDirection sets the sync direction (bidirectional | upload_only |
 // download_only), applies it to the running engine and persists it.
-func (a *App) SetDirection(direction string) {
+func (a *App) SetDirection(direction string) error {
+	switch protocol.SyncDirection(direction) {
+	case protocol.DirectionBidirectional, protocol.DirectionUploadOnly, protocol.DirectionDownloadOnly:
+	default:
+		return errors.New("未知的同步方向")
+	}
 	a.mu.Lock()
 	a.direction = direction
-	store, eng := a.store, a.eng
+	eng := a.eng
 	a.mu.Unlock()
 	if eng != nil {
 		eng.SetDirection(protocol.SyncDirection(direction))
 	}
-	if store != nil {
-		if p, err := store.LoadProfile(); err == nil {
-			p.SyncDirection = direction
-			_ = store.SaveProfile(p)
-		}
-	}
+	err := a.saveProfile(func(p *credstore.Profile) { p.SyncDirection = direction })
 	a.pushStatus()
+	return err
 }
 
 // SetNotifyPolicy sets the notification verbosity (quiet | default | verbose).
-func (a *App) SetNotifyPolicy(policy string) {
+func (a *App) SetNotifyPolicy(policy string) error {
+	switch policy {
+	case "quiet", "default", "verbose":
+	default:
+		return errors.New("未知的通知策略")
+	}
 	a.mu.Lock()
 	a.notifyLevel = policy
-	store := a.store
 	a.mu.Unlock()
-	if store != nil {
-		if p, err := store.LoadProfile(); err == nil {
-			p.NotifyPolicy = policy
-			_ = store.SaveProfile(p)
-		}
-	}
+	err := a.saveProfile(func(p *credstore.Profile) { p.NotifyPolicy = policy })
 	a.pushStatus()
+	return err
 }
 
 // SetTempDir changes the received-files directory (local-only) and persists it.
@@ -715,6 +751,12 @@ func (a *App) SetTempDir(dir string) error {
 		return err
 	}
 	p.TempDir = strings.TrimSpace(dir)
+	// 先确认目录真的能用（能建、能写），再写进配置。否则一个只读或已失效的路径
+	// （比如已拔出的外接盘）会被安然存下，直到几天后收到文件时才失败——那时用户
+	// 早已不记得改过这个设置。
+	if err := checkWritableDir(a.receivedDir(p.TempDir)); err != nil {
+		return err
+	}
 	if err := store.SaveProfile(p); err != nil {
 		return err
 	}
@@ -731,6 +773,23 @@ func (a *App) SetTempDir(dir string) error {
 		a.applyFileTTL()
 	}
 	a.pushStatus()
+	return nil
+}
+
+// checkWritableDir 确认目录存在且可写：先创建（已存在则无操作），再用一个探针文件
+// 实际写一次。MkdirAll 对「已存在但不可写」的目录同样返回成功，所以必须真写一下才
+// 算数。
+func checkWritableDir(dir string) error {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("无法创建接收文件目录「%s」：%w", dir, err)
+	}
+	probe := filepath.Join(dir, ".clipbridge-write-test")
+	f, err := os.OpenFile(probe, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return fmt.Errorf("接收文件目录「%s」不可写：%w", dir, err)
+	}
+	_ = f.Close()
+	_ = os.Remove(probe)
 	return nil
 }
 
@@ -986,10 +1045,14 @@ func (a *App) SetBackdropApplier(fn func(kind string)) {
 }
 
 // SetAutostart enables or disables launch-at-login (OS-level) and persists the
-// desired state to the local profile.
+// desired state to the local profile. 系统层面写入失败（权限受限、组策略、安全
+// 软件拦截等）会带原因返回，由界面提示用户，不静默忽略。
 func (a *App) SetAutostart(enable bool) error {
 	if err := autostart.Set(enable); err != nil {
-		return err
+		if enable {
+			return fmt.Errorf("启用开机自启失败：%w", err)
+		}
+		return fmt.Errorf("关闭开机自启失败：%w", err)
 	}
 	a.mu.Lock()
 	store := a.store
@@ -1062,8 +1125,15 @@ func (a *App) Status() StatusDTO {
 			st.InheritedFileTTLDays = days
 		}
 	}
+	// 开机自启以系统实际状态为准；读不出来（权限受限等）时回落到本地 profile 记录的
+	// 期望值，至少不会莫名其妙显示成「已关闭」。真正的失败在用户切换开关时由
+	// SetAutostart 直接报错。
 	if on, err := autostart.Enabled(); err == nil {
 		st.Autostart = on
+	} else if a.store != nil {
+		if p, err := a.store.LoadProfile(); err == nil {
+			st.Autostart = p.Autostart
+		}
 	}
 	return st
 }
@@ -1178,6 +1248,7 @@ func (a *App) startRuntime() {
 	// effective-config fetch, then applyFileTTL adjusts it).
 	dir := filepath.Join(store.Dir(), "received")
 	initialTTL := filestore.DefaultTTL
+	var fileSinkErr error
 	if p, perr := store.LoadProfile(); perr == nil {
 		eng.SetDirection(protocol.SyncDirection(p.SyncDirection))
 		dir = a.receivedDir(p.TempDir)
@@ -1188,6 +1259,11 @@ func (a *App) startRuntime() {
 	if fs, ferr := filestore.New(dir, initialTTL); ferr == nil {
 		eng.SetFileSink(fs)
 		a.files = fs
+	} else {
+		// 接收目录建不出来（外接盘拔了、权限变了）：文件类同步会全部落空，而引擎那边
+		// 只会报「未配置接收文件目录」——用户明明配过，看着像见了鬼。这里把真实原因
+		// 摆到「最近错误」上。
+		fileSinkErr = fmt.Errorf("接收文件目录不可用「%s」：%w", dir, ferr)
 	}
 
 	ctx, cancel := context.WithCancel(rootCtx)
@@ -1200,6 +1276,10 @@ func (a *App) startRuntime() {
 	}
 	go a.cleanupReceivedFiles(ctx)
 	go a.connectLoop(ctx)
+	if fileSinkErr != nil {
+		a.setError(fileSinkErr.Error()) // 内含 pushStatus
+		return
+	}
 	a.pushStatus()
 }
 
@@ -1383,7 +1463,13 @@ func (a *App) readEvents(ctx context.Context, conn *websocket.Conn, eng *engine.
 			a.applyFileTTL()
 			a.pushStatus()
 		case protocol.EventDeviceRevoked:
-			a.setError("本设备已被吊销")
+			// 吊销是终局：令牌已失效，再怎么重连都不会成功。若只是置个错误就返回，
+			// connectLoop 会立刻开始无限重连，并把「本设备已被吊销」覆盖成泛泛的
+			// 「连接失败」，用户只会看到一个永远在「重连中」的客户端，完全不知道
+			// 该去重新配对。所以这里停掉运行时，把原因固定下来并通知一次。
+			a.sendNotify("本设备已被吊销", "", "同步已停止。请在剪驿中重置并重新配对后继续使用。")
+			a.stopRuntime()
+			a.setError("本设备已被吊销，请在「关于」页重置客户端后重新配对")
 			return
 		}
 	}

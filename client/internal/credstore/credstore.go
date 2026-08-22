@@ -149,7 +149,6 @@ func (s *Store) LoadKnownPeers() (map[string]string, error) {
 
 // Profile holds ordinary local-only settings (no secrets), stored in profile.json.
 type Profile struct {
-	Theme         string `json:"theme"`          // light | dark | system
 	Language      string `json:"language"`       // zh | en
 	SyncDirection string `json:"sync_direction"` // bidirectional | upload_only | download_only
 	NotifyPolicy  string `json:"notify_policy"`  // quiet | default | verbose
@@ -187,7 +186,7 @@ func (s *Store) SaveProfile(p *Profile) error {
 func (s *Store) LoadProfile() (*Profile, error) {
 	data, err := os.ReadFile(filepath.Join(s.dir, profileFile))
 	if errors.Is(err, os.ErrNotExist) {
-		return &Profile{Theme: "system", SyncDirection: "bidirectional", NotifyPolicy: "default"}, nil
+		return &Profile{SyncDirection: "bidirectional", NotifyPolicy: "default"}, nil
 	}
 	if err != nil {
 		return nil, err

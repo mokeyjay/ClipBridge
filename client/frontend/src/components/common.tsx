@@ -37,6 +37,7 @@ import { Tooltip } from "@heroui/react";
 import { Browser } from "@wailsio/runtime";
 import type { StatusDTO } from "../api";
 import { useI18n } from "../i18n";
+import { toastErr } from "../notify";
 
 // 统一图标层：第三方图标库 Remix Icon。页面仍按语义 name 引用，这里集中映射，
 // 保持 Icon(name/size/className) API 不变。
@@ -349,24 +350,30 @@ export function CardCheckGroup({
   );
 }
 
-// CopyButton 复制文本并短暂显示对勾反馈。
+// CopyButton 复制文本并短暂显示对勾反馈；复制失败时明确报错。
+// writeText 是异步的，同步 try/catch 根本抓不到它的拒绝（权限不足、非安全上下文），
+// 此前无论成败都会亮对勾并弹「已复制」——用户拿到的是假成功，粘贴时才发现是空的。
 export function CopyButton({ text, onCopied }: { text: string; onCopied?: () => void }) {
+  const { t } = useI18n();
   const [done, setDone] = useState(false);
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+    } catch {
+      toastErr(t("toast_copy_failed"));
+      return;
+    }
+    setDone(true);
+    onCopied?.();
+    setTimeout(() => setDone(false), 1400);
+  };
   return (
     <button
       type="button"
       title={text}
       className="no-drag inline-grid size-6 place-items-center rounded-md border border-default-200 bg-default-100 text-foreground-secondary transition hover:bg-default-200 hover:text-foreground"
-      onClick={() => {
-        try {
-          navigator.clipboard?.writeText(text);
-        } catch {
-          /* ignore */
-        }
-        setDone(true);
-        onCopied?.();
-        setTimeout(() => setDone(false), 1400);
-      }}
+      onClick={() => void copy()}
     >
       <Icon name={done ? "checkSm" : "copy"} size={13} />
     </button>

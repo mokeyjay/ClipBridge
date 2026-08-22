@@ -132,7 +132,7 @@ export function App() {
 // 与 macOS 交通灯位置对称。点击调用 Wails 运行时的当前窗口方法。
 function WinControls() {
   const cls =
-    "no-drag inline-grid h-[52px] w-[44px] place-items-center text-foreground-secondary outline-none transition hover:bg-default-100/70";
+    "no-drag inline-grid h-[52px] w-[44px] place-items-center text-foreground-secondary outline-none transition hover:bg-default-100";
   return (
     <div className="-mr-3 flex items-stretch">
       <button className={cls} aria-label="minimize" onClick={() => void Window.Minimise()}>

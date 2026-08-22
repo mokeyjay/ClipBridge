@@ -196,38 +196,34 @@ function PeerList({ connected }: { connected: boolean }) {
 function ResetModal({ show, onClose, onReset }: { show: boolean; onClose: () => void; onReset: () => void }) {
   const { t } = useI18n();
   return (
-    <div>
-      <Modal>
-        <Modal.Backdrop isOpen={show} onOpenChange={(o) => !o && onClose()}>
-          <Modal.Container>
-            <Modal.Dialog>
-              <Modal.CloseTrigger />
-              <Modal.Header>
-                <div className="mx-auto mb-2 grid size-12 place-items-center rounded-full bg-danger/12 text-danger">
-                  <Icon name="shieldAlert" size={24} />
-                </div>
-                <Modal.Heading className="text-center">{t("reset_title")}</Modal.Heading>
-              </Modal.Header>
-              <Modal.Body>
-                <p className="text-center text-[12.5px] text-foreground-secondary">{t("reset_intro")}</p>
-                <ul className="mt-3 flex flex-col gap-1 rounded-xl bg-default-100/60 px-3.5 py-3 text-[12px] text-foreground-secondary">
-                  <li>· {t("reset_warn1")}</li>
-                  <li>· {t("reset_warn2")}</li>
-                  <li>· {t("reset_warn3")}</li>
-                </ul>
-              </Modal.Body>
-              <Modal.Footer>
-                <Button variant="tertiary" className="no-drag" onPress={onClose}>
-                  {t("btn_cancel")}
-                </Button>
-                <Button variant="danger" className="no-drag" onPress={onReset}>
-                  {t("reset_confirm")}
-                </Button>
-              </Modal.Footer>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      </Modal>
-    </div>
+    <Modal.Backdrop isOpen={show} onOpenChange={(o) => !o && onClose()}>
+      <Modal.Container>
+        <Modal.Dialog>
+          <Modal.CloseTrigger />
+          <Modal.Header>
+            <div className="mx-auto mb-2 grid size-12 place-items-center rounded-full bg-danger/12 text-danger">
+              <Icon name="shieldAlert" size={24} />
+            </div>
+            <Modal.Heading className="text-center">{t("reset_title")}</Modal.Heading>
+          </Modal.Header>
+          <Modal.Body>
+            <p className="text-center text-[12.5px] text-foreground-secondary">{t("reset_intro")}</p>
+            <ul className="mt-3 flex flex-col gap-1 rounded-xl bg-default-100 px-3.5 py-3 text-[12px] text-foreground-secondary">
+              <li>· {t("reset_warn1")}</li>
+              <li>· {t("reset_warn2")}</li>
+              <li>· {t("reset_warn3")}</li>
+            </ul>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="tertiary" className="no-drag" onPress={onClose}>
+              {t("btn_cancel")}
+            </Button>
+            <Button variant="danger" className="no-drag" onPress={onReset}>
+              {t("reset_confirm")}
+            </Button>
+          </Modal.Footer>
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
   );
 }

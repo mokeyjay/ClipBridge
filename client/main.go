@@ -358,7 +358,13 @@ func newTray(app *application.App, svc *guiservice.App) {
 		menu.Add(s.open).OnClick(func(*application.Context) { openWindow(app, svc) })
 		menu.AddSeparator()
 		pauseItem := menu.AddCheckbox(s.pause, svc.Status().Paused)
-		pauseItem.OnClick(func(*application.Context) { svc.SetPaused(pauseItem.Checked()) })
+		pauseItem.OnClick(func(*application.Context) {
+			// 托盘里没有界面可弹 toast，持久化失败改用系统通知告知
+			// （暂停本身已即时生效，失败的只是「重启后还记得」）。
+			if err := svc.SetPaused(pauseItem.Checked()); err != nil {
+				svc.NotifyUser(s.pause, err.Error())
+			}
+		})
 		menu.AddSeparator()
 		menu.Add(s.quit).OnClick(func(*application.Context) {
 			// Persist the window position even when quitting from the tray (the window

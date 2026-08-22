@@ -9,6 +9,15 @@
  * 适配），让说明文字与正文拉开层次（此前该类无定义、小字实际按正文色渲染，毫无层次）。 */
 @theme {
   --color-foreground-secondary: color-mix(in oklch, var(--foreground) 62%, transparent);
+
+  /* HeroUI v3 同样去掉了 default 的数值色阶，但全项目仍在用 bg-default-100 /
+   * border-default-300 / text-default-400 表示「淡背景 / 描边 / 弱化图标」。缺了这些
+   * token，那些类会被 Tailwind 整条丢弃——hover 没有反馈、卡片没有描边、状态点没有
+   * 颜色，全部静默失效。这里按前景色透明度梯度补齐（亮/暗主题自动适配）。 */
+  --color-default-100: color-mix(in oklch, var(--foreground) 6%, transparent);
+  --color-default-200: color-mix(in oklch, var(--foreground) 12%, transparent);
+  --color-default-300: color-mix(in oklch, var(--foreground) 20%, transparent);
+  --color-default-400: color-mix(in oklch, var(--foreground) 38%, transparent);
 }
 
 /*

@@ -143,7 +143,8 @@ export function SetAutoUploadSize(inherit: boolean, bytes: number): $Cancellable
 
 /**
  * SetAutostart enables or disables launch-at-login (OS-level) and persists the
- * desired state to the local profile.
+ * desired state to the local profile. 系统层面写入失败（权限受限、组策略、安全
+ * 软件拦截等）会带原因返回，由界面提示用户，不静默忽略。
  */
 export function SetAutostart(enable: boolean): $CancellablePromise<void> {
     return $Call.ByID(4112236608, enable);
@@ -192,7 +193,7 @@ export function SetNotifyPolicy(policy: string): $CancellablePromise<void> {
 /**
  * SetPaused toggles syncing and persists it to the local profile. Pausing stops
  * both upload (clipboard monitor) and download (pending pulls); resuming pulls any
- * deliveries that queued while paused.
+ * deliveries that queued while paused. 持久化失败会返回错误（暂停状态本身已生效）。
  */
 export function SetPaused(paused: boolean): $CancellablePromise<void> {
     return $Call.ByID(3736125889, paused);
