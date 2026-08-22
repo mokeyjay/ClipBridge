@@ -3,7 +3,7 @@
 services:
   clipbridge:
     # 正式发布镜像（多架构 amd64/arm64）。想本地构建时改用下面的 build 并注释掉 image
-    image: ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION:-0.1.0-beta.4}
+    image: ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION:-0.1.0-beta.5}
     # build: .
     container_name: clipbridge
     restart: unless-stopped

@@ -57,13 +57,13 @@ docker compose logs clipbridge
 
 ### 2. 安装客户端
 
-从 [Releases](https://github.com/mokeyjay/ClipBridge/releases) 下载当前预发布版本 `v0.1.0-beta.4` 对应的压缩包：
+从 [Releases](https://github.com/mokeyjay/ClipBridge/releases) 下载当前预发布版本 `v0.1.0-beta.5` 对应的压缩包：
 
 | 平台 | 下载文件 |
 | --- | --- |
-| macOS 13+（Apple Silicon） | `ClipBridge_v0.1.0-beta.4_macos_arm64.zip` |
-| macOS 13+（Intel） | `ClipBridge_v0.1.0-beta.4_macos_amd64.zip` |
-| Windows 10 22H2+ / 11（amd64） | `ClipBridge_v0.1.0-beta.4_windows_amd64.zip` |
+| macOS 13+（Apple Silicon） | `ClipBridge_v0.1.0-beta.5_macos_arm64.zip` |
+| macOS 13+（Intel） | `ClipBridge_v0.1.0-beta.5_macos_amd64.zip` |
+| Windows 10 22H2+ / 11（amd64） | `ClipBridge_v0.1.0-beta.5_windows_amd64.zip` |
 
 > Windows 10 如果没装过 WebView2 Runtime 需要补一下；Windows 11 已内置。
 

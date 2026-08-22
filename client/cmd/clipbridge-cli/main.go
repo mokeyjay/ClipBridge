@@ -22,7 +22,7 @@ import (
 	"github.com/mokeyjay/clipbridge/client/internal/guiservice"
 )
 
-const version = "v0.1.0-beta.4"
+const version = "v0.1.0-beta.5"
 
 func main() {
 	dataDir := flag.String("data-dir", defaultDir(), "credential/config directory")

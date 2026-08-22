@@ -38,7 +38,7 @@ var appIcon []byte
 
 // version is the client version reported to the server and shown on the About tab.
 // 发布时由构建脚本通过 -ldflags "-X main.version=<tag>" 注入，本地默认当前预发布版本。
-var version = "v0.1.0-beta.4"
+var version = "v0.1.0-beta.5"
 
 func main() {
 	// Credential/config directory (overridable for dev), opened with strict perms.

@@ -68,7 +68,7 @@ open bin/ClipBridge.app
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `APP_VERSION` | `v0.1.0-beta.4` | 注入二进制与 `Info.plist` |
+| `APP_VERSION` | `v0.1.0-beta.5` | 注入二进制与 `Info.plist` |
 | `TARGET_ARCH` | 当前 Go 架构 | `amd64`、`arm64` 或 `universal` |
 | `SKIP_FRONTEND` | 空 | 非空时复用已有 `client/frontend/dist` |
 
