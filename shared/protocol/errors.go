@@ -4,7 +4,7 @@
 package protocol
 
 // ErrorCode is a stable, machine-readable error identifier. Clients must branch
-// on these codes, never on human-facing messages. See prd/05-api-and-events.md.
+// on these codes, never on human-facing messages.
 type ErrorCode string
 
 const (

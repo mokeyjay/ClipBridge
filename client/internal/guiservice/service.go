@@ -562,6 +562,10 @@ func (a *App) updateCheckLoop(ctx context.Context) {
 // release 页面地址并推送状态给前端。返回是否发现更新；网络失败返回 error（自动
 // 轮询忽略该错误，手动检查则据此给用户反馈）。
 func (a *App) checkForUpdate(ctx context.Context) (bool, error) {
+	// 本地构建（未经 tag 注入版本号）没有可比较的版本，不检查更新。
+	if a.version == "dev" {
+		return false, nil
+	}
 	rel, err := updatecheck.Latest(ctx)
 	if err != nil {
 		return false, err
@@ -1238,7 +1242,7 @@ func (a *App) startRuntime() {
 	eng.SetEventHook(a.onEngineEvent)
 	eng.SetConfirmHook(a.onConfirmNeeded)
 	// TOFU 持久化：启动时载入已知对端指纹，之后每次变化落盘（best-effort），
-	// 使「换钥告警」跨重启保持（prd/03 §5.4）。
+	// 使「换钥告警」跨重启保持。
 	if peers, perr := store.LoadKnownPeers(); perr == nil {
 		eng.SeedTOFU(peers)
 	}
@@ -1562,7 +1566,7 @@ type PeerDTO struct {
 }
 
 // Peers 拉取同用户全部设备及其公钥指纹，并结合本机 TOFU 缓存标注信任状态，
-// 供「关于」页做跨设备人工互验（prd/03 §5.3）。
+// 供「关于」页做跨设备人工互验。
 func (a *App) Peers() ([]PeerDTO, error) {
 	a.mu.Lock()
 	api, eng, ctx := a.api, a.eng, a.rootCtx

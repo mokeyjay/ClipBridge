@@ -3,7 +3,7 @@
 // code, polls until the user confirms in the Web console, then persists the
 // device identity, token, private key and pinned server fingerprint. The pinned
 // fingerprint must be confirmed by the user against the Web pairing page before
-// calling Run (TOFU trust root). See prd/05-api-and-events.md §6.
+// calling Run (TOFU trust root).
 package pairing
 
 import (

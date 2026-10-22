@@ -1,4 +1,4 @@
-PRD.MD
+PRD.md
 /prd
 AGENTS.md
 CLAUDE.md
@@ -13,3 +13,23 @@ CLAUDE.md
 /client/build/windows/info.json
 issue.md
 /plan.md
+
+# 本机环境、运行数据与凭据导出不得进入源码仓库。
+.env
+.env.*
+!.env.example
+credentials/
+/certificates/
+/config.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.log

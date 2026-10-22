@@ -282,14 +282,11 @@ func TestServerSettings(t *testing.T) {
 	if ss.ServerID != "server-uuid" {
 		t.Errorf("server id = %q, want server-uuid", ss.ServerID)
 	}
-	if ss.RegistrationEnabled {
-		t.Error("registration should default to disabled")
-	}
-	if err := st.UpdateServerSettings("My Server", true, 50, 7, []protocol.ContentType{protocol.ContentText, protocol.ContentImage}); err != nil {
+	if err := st.UpdateServerSettings("My Server", 50, 7, []protocol.ContentType{protocol.ContentText, protocol.ContentImage}); err != nil {
 		t.Fatalf("update: %v", err)
 	}
 	ss2, _ := st.GetServerSettings()
-	if !ss2.RegistrationEnabled || ss2.MaxSyncSizeBytes != 50 || ss2.ServerName != "My Server" || ss2.SyncLogRetentionDays != 7 {
+	if ss2.MaxSyncSizeBytes != 50 || ss2.ServerName != "My Server" || ss2.SyncLogRetentionDays != 7 {
 		t.Errorf("settings not updated: %+v", ss2)
 	}
 	if len(ss2.AllowedTypes) != 2 || ss2.AllowedTypes[0] != protocol.ContentText || ss2.AllowedTypes[1] != protocol.ContentImage {

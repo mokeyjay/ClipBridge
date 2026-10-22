@@ -60,7 +60,7 @@ func TestEffectiveConfigDefaultsInherit(t *testing.T) {
 func TestEffectiveConfigServerClamp(t *testing.T) {
 	st, _ := newTestStore(t)
 	_ = st.EnsureServerSettings("srv")
-	_ = st.UpdateServerSettings("ClipBridge", false, 50*1024*1024, 30, protocol.AllContentTypes()) // 50 MiB ceiling
+	_ = st.UpdateServerSettings("ClipBridge", 50*1024*1024, 30, protocol.AllContentTypes()) // 50 MiB ceiling
 	userID, deviceID := seedDeviceForEval(t, st)
 
 	// User wants 200 MiB (above the ceiling).
@@ -110,7 +110,7 @@ func TestEffectiveConfigInstanceTypeCeiling(t *testing.T) {
 	st, _ := newTestStore(t)
 	_ = st.EnsureServerSettings("srv")
 	// Instance disables file sync (allows everything except file).
-	_ = st.UpdateServerSettings("ClipBridge", false, 100*1024*1024, 30,
+	_ = st.UpdateServerSettings("ClipBridge", 100*1024*1024, 30,
 		[]protocol.ContentType{protocol.ContentText, protocol.ContentImage, protocol.ContentRichText})
 	userID, deviceID := seedDeviceForEval(t, st)
 

@@ -2,8 +2,9 @@
 # 使用说明见 docs/docker.md；数据全部落在 clipbridge-data 卷（容器内 /data）。
 services:
   clipbridge:
-    # 正式发布镜像（多架构 amd64/arm64）。想本地构建时改用下面的 build 并注释掉 image
-    image: ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION:-0.1.0-beta.5}
+    # 正式发布镜像（多架构 amd64/arm64）。默认 latest；生产环境建议在 .env 中用 CLIPBRIDGE_VERSION 固定版本（如 1.0）。
+    # 想本地构建时改用下面的 build 并注释掉 image
+    image: ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION:-latest}
     # build: .
     container_name: clipbridge
     restart: unless-stopped

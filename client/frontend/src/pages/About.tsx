@@ -7,7 +7,7 @@ import { fpHeadTail } from "../util";
 import { CopyButton, Icon, InfoRow, SectionTitle, Spinner, Surface } from "../components/common";
 
 // AboutPage：身份信息 + 设备互验 + 诊断信息 + 危险操作。
-// 设备互验按 prd/03 §5.3 补齐：展示同用户全部设备的公钥指纹，
+// 设备互验：展示同用户全部设备的公钥指纹，
 // 引导用户跨设备对照，一致即确认对端身份（信任根不依赖服务端）。
 export function AboutPage({ status, onChange }: { status: StatusDTO; onChange: () => void }) {
   const { t } = useI18n();
@@ -58,7 +58,7 @@ export function AboutPage({ status, onChange }: { status: StatusDTO; onChange: (
         </Surface>
       </div>
 
-      {/* 设备互验（prd/03 §5.3）*/}
+      {/* 设备互验 */}
       <div>
         <SectionTitle>{t("ab_verify")}</SectionTitle>
         <PeerList connected={status.connected} />

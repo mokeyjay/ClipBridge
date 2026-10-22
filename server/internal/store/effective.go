@@ -3,7 +3,7 @@ package store
 import "github.com/mokeyjay/clipbridge/shared/protocol"
 
 // EffectiveConfig computes a device's effective sync policy from the three config
-// layers (prd/02-architecture.md §7):
+// layers:
 //
 //	字段选择值 = inherit ? 用户默认 : 设备覆盖
 //	最终 max_sync_size = min(服务端实例上限, 字段选择值)   // 真三层

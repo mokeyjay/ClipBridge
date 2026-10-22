@@ -13,9 +13,9 @@ ClipBridge 服务端提供官方 Docker 镜像，适合自托管到任意 Linux 
 | 数据目录 | `/data`（声明为 VOLUME） |
 | 端口 | `8443` 设备口、`8080` Web 控制台 |
 
-标签策略：`latest` 指向最新正式版；每个发布另有 `X.Y.Z` 与 `X.Y` 语义化标签；预发布版（tag 含 `-`）不更新 `latest`。生产环境建议固定 `X.Y.Z`。
+标签策略：镜像标签即发布 tag 去掉前导 `v`（`v1.0` → `1.0`）；完整语义化版本的 tag（如 `v1.2.3`）另有 `1.2` 标签；`latest` 指向最新正式版，预发布版（tag 含 `-`）不更新 `latest`。
 
-当前仅有预发布版，`latest` 标签尚不存在，因此仓库中的 docker-compose.yml 默认固定为当前版本号；也可以用环境变量 `CLIPBRIDGE_VERSION`（或 `.env` 文件）覆盖。
+仓库中的 docker-compose.yml 默认使用 `latest`；生产环境建议用环境变量 `CLIPBRIDGE_VERSION`（或 `.env` 文件）固定到具体版本，可用版本见 [Releases](https://github.com/mokeyjay/ClipBridge/releases)。
 
 ## 端口模型（重要）
 
@@ -27,7 +27,7 @@ ClipBridge 服务端提供官方 Docker 镜像，适合自托管到任意 Linux 
 ## 快速开始：docker run
 
 ```bash
-CLIPBRIDGE_VERSION=0.1.0-beta.5
+CLIPBRIDGE_VERSION=latest   # 建议固定为具体版本，如 1.0
 docker run -d --name clipbridge \
   --restart unless-stopped \
   -p 8443:8443 \
@@ -53,7 +53,7 @@ docker logs clipbridge
 ```yaml
 services:
   clipbridge:
-    image: ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION:-0.1.0-beta.5}
+    image: ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION:-latest}
     container_name: clipbridge
     restart: unless-stopped
     ports:
@@ -155,7 +155,7 @@ docker compose start clipbridge
 
 ```bash
 docker stop clipbridge
-CLIPBRIDGE_VERSION=0.1.0-beta.5
+CLIPBRIDGE_VERSION=latest   # 建议固定为具体版本，如 1.0
 docker run --rm -v clipbridge-data:/data \
   "ghcr.io/mokeyjay/clipbridge:${CLIPBRIDGE_VERSION}" -reset-admin-password
 docker start clipbridge
@@ -169,8 +169,10 @@ docker start clipbridge
 
 ## 升级
 
+首次开源发布以全新数据目录为基线，不支持从开发期间的数据库升级。开发实例请使用新的数据目录重新初始化并重新配对设备；请先保留需要的数据，不要直接覆盖或删除原目录。后续发布版本继续通过启动时的 migration 升级。
+
 ```bash
-# 先更新镜像版本：修改 docker-compose.yml 中的默认版本号，或在 .env 中设置 CLIPBRIDGE_VERSION
+# 使用 latest 时直接拉取即可；固定版本时先把 .env 中的 CLIPBRIDGE_VERSION 改成新版本号
 docker compose pull
 docker compose up -d
 ```

@@ -1,7 +1,7 @@
 // Package apiclient is the device-side HTTP/WSS client for the ClipBridge device
 // port. It pins the server's self-signed certificate by SHA-256 fingerprint
 // (TOFU established during pairing) and refuses to connect if the fingerprint
-// changes, never silently trusting a new certificate. See prd/03-security-and-e2ee.md §3.
+// changes, never silently trusting a new certificate. See docs/security.md.
 package apiclient
 
 import (

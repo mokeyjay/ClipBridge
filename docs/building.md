@@ -6,8 +6,8 @@
 
 | 依赖 | 版本 / 要求 | 用途 |
 | --- | --- | --- |
-| Go | 1.26+ | 三个 Go 模块、服务端与客户端 |
-| Node.js | 22+ | Web 控制台与桌面客户端前端 |
+| Go | 1.27.3+（`go.work` 的 `toolchain` 指令会自动拉取） | 三个 Go 模块、服务端与客户端 |
+| Node.js | 26+ | Web 控制台与桌面客户端前端 |
 | npm | 随 Node.js | 锁文件安装与前端构建 |
 | macOS | 13+ | 构建 macOS 客户端 |
 | Xcode Command Line Tools | 当前稳定版 | macOS cgo、`lipo`、`codesign`、图标工具 |
@@ -62,13 +62,13 @@ cd client
 open bin/ClipBridge.app
 ```
 
-脚本构建前端、编译当前架构的 Go 二进制、组装 `.app` 并进行 ad-hoc 签名。发布流水线通过 `TARGET_ARCH=universal` 分别构建 amd64 / arm64 后使用 `lipo` 合并。
+脚本构建前端、编译当前架构的 Go 二进制、组装 `.app` 并进行 ad-hoc 签名。发布流水线按芯片分别以 `TARGET_ARCH=arm64` / `amd64` 构建两个单架构 `.app`；`universal` 会用 `lipo` 合并双架构，仅供本地需要时使用。
 
 可用环境变量：
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `APP_VERSION` | `v0.1.0-beta.5` | 注入二进制与 `Info.plist` |
+| `APP_VERSION` | `dev` | 注入二进制与 `Info.plist`；`dev` 构建不检查更新 |
 | `TARGET_ARCH` | 当前 Go 架构 | `amd64`、`arm64` 或 `universal` |
 | `SKIP_FRONTEND` | 空 | 非空时复用已有 `client/frontend/dist` |
 
@@ -130,7 +130,7 @@ npm run build
 
 ```bash
 cd client
-go run github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-alpha2.119 \
+go run github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.34 \
   generate bindings -d frontend/bindings -ts
 cd frontend
 npm run build
@@ -140,25 +140,42 @@ Wails CLI 版本应与 [`client/go.mod`](../client/go.mod) 固定的库版本一
 
 ## 测试与静态检查
 
-CI 覆盖的纯 Go 包：
+发布流水线在出包前执行的检查（可在本地复现）：
 
 ```bash
 (cd server/web && npm ci && npm run build)
 
+test -z "$(gofmt -l server shared client)"
+go vet ./shared/... ./server/...
 go test ./shared/... ./server/... \
   ./client/internal/e2ee/... \
   ./client/internal/credstore/... \
   ./client/internal/engine/... \
-  ./client/internal/pairing/...
+  ./client/internal/pairing/... \
+  ./client/internal/filestore/... \
+  ./client/internal/updatecheck/...
 ```
 
-完整平台构建前建议再执行：
+完整平台构建：
 
 ```bash
-test -z "$(gofmt -l server shared client)"
-go vet ./shared/... ./server/...
 ./scripts/build-all.sh
 ```
+
+## 发布
+
+仓库只有一条 GitHub Actions 流水线 [`release.yml`](../.github/workflows/release.yml)，仅在推送 `v*` tag 时触发，日常提交不会编译。版本号完全取自 tag 名：
+
+```bash
+git tag v1.0
+git push origin v1.0
+```
+
+- 服务端、桌面客户端二进制注入 `v1.0`；macOS `Info.plist` 与 Windows 版本资源使用其数字部分。
+- 产物命名为 `ClipBridge_v1.0_macos_arm64.zip` 等；Docker 镜像标签为去掉前导 `v` 的 `1.0`。
+- tag 含 `-`（如 `v1.1-beta.1`）视为预发布：GitHub Release 标记为 Pre-release，镜像不更新 `latest`，客户端自动更新检查也会忽略它。
+
+源码中的版本默认值均为 `dev`，只用于本地构建。
 
 桌面剪贴板、托盘、系统通知、开机自启和窗口材质属于 OS 集成能力，需要在对应系统实机验证。
 

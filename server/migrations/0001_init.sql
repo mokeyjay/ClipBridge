@@ -43,7 +43,6 @@ CREATE TABLE IF NOT EXISTS server_settings (
     id                      INTEGER PRIMARY KEY CHECK (id = 1),
     server_id               TEXT NOT NULL,
     server_name             TEXT NOT NULL DEFAULT 'ClipBridge',
-    registration_enabled    INTEGER NOT NULL DEFAULT 0,
     max_sync_size_bytes     INTEGER NOT NULL DEFAULT 104857600,  -- 100 MiB
     allowed_types           TEXT NOT NULL DEFAULT '["text","image","file","rich_text"]',
     ciphertext_ttl_seconds  INTEGER NOT NULL DEFAULT 300,
@@ -144,8 +143,8 @@ CREATE TABLE IF NOT EXISTS clipboard_items (
     ciphertext_size_bytes INTEGER NOT NULL,
     ciphertext_path       TEXT NOT NULL,
     ciphertext_sha256     TEXT NOT NULL,
-    chunk_size_bytes      INTEGER NOT NULL DEFAULT 0,
-    total_chunks          INTEGER NOT NULL DEFAULT 0,
+    chunk_size_bytes      INTEGER NOT NULL,
+    total_chunks          INTEGER NOT NULL,
     encrypted_metadata    TEXT NOT NULL DEFAULT '',
     status                TEXT NOT NULL DEFAULT 'active', -- active | completed | expired
     expires_at            INTEGER NOT NULL,
@@ -183,3 +182,20 @@ CREATE TABLE IF NOT EXISTS sync_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_sync_logs_created ON sync_logs(created_at);
 CREATE INDEX IF NOT EXISTS idx_sync_logs_user ON sync_logs(user_id);
+
+-- 操作日志：记录管理员操作与用户关键操作，只存主体/动作/对象
+-- 与非敏感摘要，绝不写入密码、token、密钥或剪贴板内容等敏感值。
+-- actor/target 的名称在写入时快照，避免对象改名或删除后无法追溯。
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id          TEXT PRIMARY KEY,
+    actor_type  TEXT NOT NULL,             -- admin | user
+    actor_id    TEXT NOT NULL,
+    actor_name  TEXT NOT NULL DEFAULT '',
+    action      TEXT NOT NULL,             -- 如 user.create / device.revoke / settings.update
+    target_type TEXT NOT NULL DEFAULT '',  -- user | device | settings | pairing | account
+    target_id   TEXT NOT NULL DEFAULT '',
+    target_name TEXT NOT NULL DEFAULT '',
+    detail      TEXT NOT NULL DEFAULT '',  -- 非敏感摘要（如变更的字段名列表）
+    created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);

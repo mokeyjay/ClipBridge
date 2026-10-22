@@ -10,3 +10,22 @@ server/web/node_modules
 server/web/dist
 *.md
 *.png
+
+# 自定义构建上下文中也排除本机环境、数据库和密钥材料。
+.env
+.env.*
+**/credentials
+**/certificates
+**/config.yaml
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.keystore
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+**/*.sqlite3
+**/*.sqlite3-*
+**/*.log

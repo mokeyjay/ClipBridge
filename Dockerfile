@@ -4,7 +4,7 @@
 # 最后塞进精简的 alpine 运行镜像。构建上下文为仓库根目录。
 
 # --- 阶段一：构建 Web 控制台 ---
-FROM node:22-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /src/server/web
 # 先复制锁文件以利用 Docker 层缓存
 COPY server/web/package.json server/web/package-lock.json ./
@@ -13,7 +13,7 @@ COPY server/web/ ./
 RUN npm run build
 
 # --- 阶段二：编译 Go 服务端 ---
-FROM golang:1.26-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /src
 # server 模块通过 replace 指向 ../shared，关闭 workspace 后只需这两个模块
 ENV GOWORK=off CGO_ENABLED=0
@@ -25,14 +25,14 @@ RUN cd server && go mod download
 COPY shared/ ./shared/
 COPY server/ ./server/
 COPY --from=web /src/server/web/dist ./server/web/dist
-# VERSION 由 CI 传入，仅用于镜像标签与日志，编译本身无强依赖
+# VERSION 由 Release 流水线传入 git tag，注入二进制（启动日志输出）；本地构建为 dev
 ARG VERSION=dev
 # 关闭 workspace 后无根模块，进入 server 模块编译（replace 指向 ../shared）
-RUN cd server && go build -trimpath -ldflags "-s -w" \
+RUN cd server && go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
     -o /out/clipbridge-server ./cmd/clipbridge-server
 
 # --- 阶段三：运行镜像 ---
-FROM alpine:3.21
+FROM alpine:3.24
 # HTTPS 设备口需要 CA 证书；wget 便于健康检查
 RUN apk add --no-cache ca-certificates wget && \
     adduser -D -u 10001 clipbridge

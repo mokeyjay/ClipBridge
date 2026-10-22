@@ -28,7 +28,7 @@ func (s *Server) handleDeviceProfile(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleDevicePeers 返回调用方用户名下全部设备（含调用方自身，Self 标记），
-// 供客户端「关于」页展示公钥指纹做跨设备人工互验（prd/03 §5.3）。
+// 供客户端「关于」页展示公钥指纹做跨设备人工互验。
 func (s *Server) handleDevicePeers(w http.ResponseWriter, r *http.Request) {
 	dev := deviceFrom(r.Context()).device
 	devices, err := s.store.ListDevicesByUser(dev.UserID)

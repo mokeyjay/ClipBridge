@@ -6,18 +6,20 @@
 # 产物：client/bin/ClipBridge.app  （用 `open client/bin/ClipBridge.app` 启动）
 #
 # 可选环境变量（CI 发布时使用，本地默认无需设置）：
-#   APP_VERSION   版本号，注入二进制与 Info.plist；默认 v0.1.0-beta.5
+#   APP_VERSION   版本号（Release 流水线传入 git tag，如 v1.0），注入二进制与 Info.plist；默认 dev
 #   TARGET_ARCH   目标架构：arm64 | amd64 | universal；默认当前机器架构
 #   SKIP_FRONTEND 非空则跳过前端构建（前端已在外部构建好时使用）
 set -euo pipefail
 
 cd "$(dirname "$0")"
 APP="bin/ClipBridge.app"
-BUNDLE_ID="com.clipbridge.desktop"
-APP_VERSION="${APP_VERSION:-v0.1.0-beta.5}"
+BUNDLE_ID="moe.mok.clipbridge"
+APP_VERSION="${APP_VERSION:-dev}"
 TARGET_ARCH="${TARGET_ARCH:-$(go env GOARCH)}"
-# Info.plist 使用不带前导 v 的版本文案，保留 beta 后缀便于诊断预发布包。
+# Info.plist 只接受点分数字：去掉前导 v 与预发布后缀；dev 等非数字版本记为 0.0.0。
 PLIST_VERSION="${APP_VERSION#v}"
+PLIST_VERSION="${PLIST_VERSION%%-*}"
+[[ "$PLIST_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || PLIST_VERSION="0.0.0"
 
 if [ -z "${SKIP_FRONTEND:-}" ]; then
   echo "==> 构建前端"

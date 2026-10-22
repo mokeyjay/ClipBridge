@@ -85,7 +85,7 @@ type TargetsResponse struct {
 }
 
 // PeerDevice 是 GET /device/peers 返回的同用户单台设备（用于客户端「关于」页
-// 的公钥指纹互验展示，prd/03 §5.3）。KeyFingerprint 与 Web「我的设备」一致，
+// 的公钥指纹互验展示）。KeyFingerprint 与 Web「我的设备」一致，
 // 由 shared/protocol.KeyFingerprint 统一派生。
 type PeerDevice struct {
 	DeviceID       string `json:"device_id"`

@@ -45,13 +45,12 @@ func (s *Store) EnsureServerSettings(serverID string) error {
 // GetServerSettings returns the single-row instance configuration.
 func (s *Store) GetServerSettings() (*ServerSettings, error) {
 	ss := &ServerSettings{}
-	var reg int
 	var typesRaw string
 	err := s.db.QueryRow(
-		`SELECT server_id, server_name, registration_enabled, max_sync_size_bytes, allowed_types,
+		`SELECT server_id, server_name, max_sync_size_bytes, allowed_types,
 		        ciphertext_ttl_seconds, sync_log_retention_days, created_at, updated_at
 		 FROM server_settings WHERE id = 1`,
-	).Scan(&ss.ServerID, &ss.ServerName, &reg, &ss.MaxSyncSizeBytes, &typesRaw,
+	).Scan(&ss.ServerID, &ss.ServerName, &ss.MaxSyncSizeBytes, &typesRaw,
 		&ss.CiphertextTTLSeconds, &ss.SyncLogRetentionDays, &ss.CreatedAt, &ss.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -64,24 +63,19 @@ func (s *Store) GetServerSettings() (*ServerSettings, error) {
 		return nil, err
 	}
 	ss.AllowedTypes = types
-	ss.RegistrationEnabled = reg != 0
 	return ss, nil
 }
 
-// UpdateServerSettings persists the admin-editable instance fields.
-func (s *Store) UpdateServerSettings(serverName string, registrationEnabled bool, maxSyncSizeBytes, syncLogRetentionDays int64, allowedTypes []protocol.ContentType) error {
-	reg := 0
-	if registrationEnabled {
-		reg = 1
-	}
+// UpdateServerSettings 保存管理员可修改的实例配置，用户统一由管理员创建。
+func (s *Store) UpdateServerSettings(serverName string, maxSyncSizeBytes, syncLogRetentionDays int64, allowedTypes []protocol.ContentType) error {
 	typesRaw, err := encodeTypes(allowedTypes)
 	if err != nil {
 		return err
 	}
 	_, err = s.db.Exec(
-		`UPDATE server_settings SET server_name = ?, registration_enabled = ?, max_sync_size_bytes = ?,
+		`UPDATE server_settings SET server_name = ?, max_sync_size_bytes = ?,
 		        allowed_types = ?, sync_log_retention_days = ?, updated_at = ? WHERE id = 1`,
-		serverName, reg, maxSyncSizeBytes, typesRaw, syncLogRetentionDays, s.nowUnix(),
+		serverName, maxSyncSizeBytes, typesRaw, syncLogRetentionDays, s.nowUnix(),
 	)
 	return err
 }

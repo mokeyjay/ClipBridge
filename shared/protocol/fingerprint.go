@@ -15,7 +15,7 @@ const KeyFingerprintBytes = 8
 // public key from its stored base64 (standard encoding) form. It hashes the raw
 // key bytes so the value is independent of base64 padding/whitespace, and is the
 // single source of truth shared by the server console and the desktop client's
-// about page for cross-device manual verification (prd/03-security-and-e2ee.md §5.3).
+// about page for cross-device manual verification.
 func KeyFingerprint(publicKeyBase64 string) string {
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(publicKeyBase64))
 	if err != nil {

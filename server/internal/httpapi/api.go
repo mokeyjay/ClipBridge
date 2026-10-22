@@ -14,7 +14,7 @@ import (
 	"github.com/mokeyjay/clipbridge/shared/protocol"
 )
 
-// apiPrefix is the version prefix all routes live under (prd/05-api-and-events.md).
+// apiPrefix is the version prefix all routes live under.
 const apiPrefix = "/api/v1"
 
 // Web auth cookies. Admin and user sessions use separate HttpOnly session

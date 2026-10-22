@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
-// 简易双语支持：根据浏览器语言选择，识别不到时回退英文（见 prd/08-web-console.md）。
+// 简易双语支持：根据浏览器语言选择，识别不到时回退英文。
 
 type Lang = "zh" | "en";
 
@@ -16,7 +16,6 @@ const zh: Dict = {
   currentPassword: "当前密码",
   newPassword: "新密码",
   changePassword: "修改密码",
-  register: "注册",
   signIn: "登录",
   loginFailed: "用户名或密码错误",
   overview: "总览",
@@ -30,7 +29,6 @@ const zh: Dict = {
   user: "用户",
   serverId: "服务器 UUID",
   serverName: "服务器名称",
-  registration: "开放自助注册",
   maxSyncSize: "最大同步尺寸",
   ciphertextTTL: "密文保留时间",
   logRetention: "同步日志保留天数",
@@ -153,7 +151,6 @@ const en: Dict = {
   currentPassword: "Current password",
   newPassword: "New password",
   changePassword: "Change password",
-  register: "Register",
   signIn: "Sign in",
   loginFailed: "Invalid username or password",
   overview: "Overview",
@@ -167,7 +164,6 @@ const en: Dict = {
   user: "User",
   serverId: "Server UUID",
   serverName: "Server name",
-  registration: "Allow self-registration",
   maxSyncSize: "Max sync size",
   ciphertextTTL: "Ciphertext TTL",
   logRetention: "Sync log retention (days)",

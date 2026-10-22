@@ -40,7 +40,6 @@ type WebSession struct {
 type ServerSettings struct {
 	ServerID             string
 	ServerName           string
-	RegistrationEnabled  bool
 	MaxSyncSizeBytes     int64
 	AllowedTypes         []protocol.ContentType // instance-level allowlist (hard ceiling)
 	CiphertextTTLSeconds int64

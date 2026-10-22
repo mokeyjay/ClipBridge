@@ -26,9 +26,7 @@ func (s *Server) handleGetServerSettings(w http.ResponseWriter, r *http.Request)
 	})
 }
 
-// updateServerSettingsRequest is the admin settings patch body. Pointers let the
-// admin update a subset of fields. (Self-registration was removed; admins add
-// users explicitly.)
+// updateServerSettingsRequest 是管理员配置请求，指针字段允许只修改部分配置。
 type updateServerSettingsRequest struct {
 	ServerName           *string                 `json:"server_name"`
 	MaxSyncSizeBytes     *int64                  `json:"max_sync_size_bytes"`
@@ -81,12 +79,12 @@ func (s *Server) handleUpdateServerSettings(w http.ResponseWriter, r *http.Reque
 		ss.SyncLogRetentionDays = *req.SyncLogRetentionDays
 		changed = append(changed, "sync_log_retention_days")
 	}
-	if err := s.store.UpdateServerSettings(ss.ServerName, false, ss.MaxSyncSizeBytes, ss.SyncLogRetentionDays, ss.AllowedTypes); err != nil {
+	if err := s.store.UpdateServerSettings(ss.ServerName, ss.MaxSyncSizeBytes, ss.SyncLogRetentionDays, ss.AllowedTypes); err != nil {
 		s.writeError(w, r, http.StatusInternalServerError, protocol.ErrorCode("INTERNAL"), "更新配置失败")
 		return
 	}
 	if len(changed) > 0 {
-		// 操作日志只记变更了哪些字段，不记具体值（prd/06 §5）。
+		// 操作日志只记变更了哪些字段，不记具体值。
 		s.audit(r, "settings.update", "settings", "", ss.ServerName, strings.Join(changed, ","))
 	}
 	if policyChanged {

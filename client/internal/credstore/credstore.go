@@ -2,7 +2,7 @@
 // modeled on an .ssh-style directory rather than the system keychain. Credentials
 // (device token, HPKE private key, pinned server fingerprint) live under a 0700
 // credentials/ subdirectory as 0600 files, separate from ordinary settings.
-// See prd/03-security-and-e2ee.md §4.
+// See docs/security.md.
 package credstore
 
 import (

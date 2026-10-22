@@ -5,7 +5,11 @@
 // changes; non-darwin builds (clipboard_other.go) report only text and images.
 package clipboardadapter
 
-import "golang.design/x/clipboard"
+import (
+	"context"
+
+	"golang.design/x/clipboard"
+)
 
 // ClipKind is the type of content a clipboard change carries.
 type ClipKind int
@@ -43,25 +47,26 @@ func New() (*System, error) {
 }
 
 // ReadText returns the current clipboard text and whether any text is present.
+// 读取失败（含剪贴板里没有文本时的 ErrNoData）一律视为「无文本」。
 func (s *System) ReadText() (string, bool) {
-	b := clipboard.Read(clipboard.FmtText)
-	if len(b) == 0 {
+	b, err := clipboard.Read(context.Background(), clipboard.FmtText)
+	if err != nil || len(b) == 0 {
 		return "", false
 	}
 	return string(b), true
 }
 
-// WriteText replaces the clipboard text. The underlying write is asynchronous;
-// we do not wait on its completion channel.
+// WriteText replaces the clipboard text. 数据在 Write 返回时已落到剪贴板；返回的
+// channel 只在之后被别人覆盖时触发，无需等待。
 func (s *System) WriteText(text string) error {
-	clipboard.Write(clipboard.FmtText, []byte(text))
-	return nil
+	_, err := clipboard.Write(context.Background(), clipboard.FmtText, []byte(text))
+	return err
 }
 
 // ReadImage returns the current clipboard PNG image bytes, if any.
 func (s *System) ReadImage() ([]byte, bool) {
-	b := clipboard.Read(clipboard.FmtImage)
-	if len(b) == 0 {
+	b, err := clipboard.Read(context.Background(), clipboard.FmtImage)
+	if err != nil || len(b) == 0 {
 		return nil, false
 	}
 	return b, true
@@ -69,6 +74,6 @@ func (s *System) ReadImage() ([]byte, bool) {
 
 // WriteImage places PNG image bytes on the clipboard.
 func (s *System) WriteImage(png []byte) error {
-	clipboard.Write(clipboard.FmtImage, png)
-	return nil
+	_, err := clipboard.Write(context.Background(), clipboard.FmtImage, png)
+	return err
 }

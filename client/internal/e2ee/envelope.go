@@ -1,7 +1,7 @@
 // Package e2ee implements ClipBridge's end-to-end content encryption: device
 // HPKE key pairs, the chunked AEAD body format, and per-device DEK wrapping. The
 // server only ever sees the opaque ciphertext stream and the per-device wrapped
-// DEKs — never the DEK or plaintext. See prd/03-security-and-e2ee.md §6.
+// DEKs — never the DEK or plaintext. See docs/security.md.
 //
 // Ciphersuite (RFC 9180): KEM = ML-KEM-768-X25519, KDF = HKDF-SHA256,
 // AEAD = AES-256-GCM.

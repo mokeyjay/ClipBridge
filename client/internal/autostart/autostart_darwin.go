@@ -11,7 +11,7 @@ import (
 )
 
 // label is the LaunchAgent identifier (and plist file base name).
-const label = "com.clipbridge.desktop"
+const label = "moe.mok.clipbridge"
 
 // plistTemplate launches the current executable at login.
 const plistTemplate = `<?xml version="1.0" encoding="UTF-8"?>

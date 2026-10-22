@@ -94,7 +94,7 @@ export function Pair(serverURL: string, fingerprint: string, code: string, devic
 
 /**
  * Peers 拉取同用户全部设备及其公钥指纹，并结合本机 TOFU 缓存标注信任状态，
- * 供「关于」页做跨设备人工互验（prd/03 §5.3）。
+ * 供「关于」页做跨设备人工互验。
  */
 export function Peers(): $CancellablePromise<$models.PeerDTO[]> {
     return $Call.ByID(1371751386).then(($result: any) => {

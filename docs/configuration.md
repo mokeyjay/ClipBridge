@@ -38,10 +38,6 @@ clipbridge-server -data-dir /var/lib/clipbridge
 
 `config.yaml`、SQLite、证书和临时密文都会放在该目录中。数据目录不能通过 `config.yaml` 自身重定向。
 
-### 当前未启用的预留字段
-
-源码配置结构中还保留了 `runtime_dir`、`public_base_url` 和 `trusted_proxy_cidrs`，但当前服务端启动链路不会使用它们，请不要依赖这些字段。配对请求走直连的 `8443` 设备端口，限速键直接取连接的 `RemoteAddr`。
-
 ## Web 控制台策略
 
 ### 实例级

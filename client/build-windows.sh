@@ -8,14 +8,14 @@
 # 运行要求：目标机需安装 WebView2 运行时（Windows 11 内置；Windows 10 需安装一次）。
 #
 # 可选环境变量（CI 发布时使用）：
-#   APP_VERSION   版本号，注入二进制；默认 v0.1.0-beta.5
+#   APP_VERSION   版本号（Release 流水线传入 git tag，如 v1.0），注入二进制；默认 dev
 #   TARGET_ARCH   目标架构：amd64 | arm64；默认 amd64
 #   SKIP_FRONTEND 非空则跳过前端构建
 set -euo pipefail
 
 cd "$(dirname "$0")"
 OUT="bin/ClipBridge.exe"
-APP_VERSION="${APP_VERSION:-v0.1.0-beta.5}"
+APP_VERSION="${APP_VERSION:-dev}"
 TARGET_ARCH="${TARGET_ARCH:-amd64}"
 
 if [ -z "${SKIP_FRONTEND:-}" ]; then
@@ -31,10 +31,10 @@ echo "==> 生成 Windows 资源（图标置于资源 ID 3 + 版本信息 + GUI �
 # 与通知代码一致；旧的 go-winres simply 放在别的 ID，会导致通知中心不显示应用图标。
 # 用 go run 固定到与库一致的版本，保持脚本自包含（无需预装 wails3）。
 RES_VERSION="${APP_VERSION#v}"
-WAILS3="go run github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-alpha2.119"
+WAILS3="go run github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.34"
 ICO="build/windows/icon.ico"
 # 1) 由 PNG 生成多尺寸 .ico（generate syso 需要 .ico，不接受 png）
-# Wails alpha2.119 会默认同时生成 macOS icon.icns；显式清空 macfilename，
+# Wails CLI 会默认同时生成 macOS icon.icns；显式清空 macfilename，
 # 避免纯 Windows 构建因为不存在 build/darwin/ 目录而失败。
 # Linux runner 只借用 Wails CLI 生成 Windows 资源；关闭 CGO，避免加载宿主 GTK/WebKitGTK。
 CGO_ENABLED=0 $WAILS3 generate icons -input assets/logo.png -windowsfilename "$ICO" -macfilename ""

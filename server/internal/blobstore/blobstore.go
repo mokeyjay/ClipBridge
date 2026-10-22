@@ -2,7 +2,7 @@
 // upload into data/incoming while hashing it, atomically promoting the verified
 // file into data/ciphertext, streaming it back to a downloader, and deleting it
 // when a content's deliveries are all resolved or it expires. It never inspects
-// or decrypts the bytes — they are opaque ciphertext (prd/06-server.md §7).
+// or decrypts the bytes — they are opaque ciphertext.
 package blobstore
 
 import (

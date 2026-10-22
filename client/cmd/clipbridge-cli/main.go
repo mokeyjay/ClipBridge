@@ -22,7 +22,8 @@ import (
 	"github.com/mokeyjay/clipbridge/client/internal/guiservice"
 )
 
-const version = "v0.1.0-beta.5"
+// version 与桌面客户端一致：构建时通过 -ldflags "-X main.version=<tag>" 注入，本地为 dev。
+var version = "dev"
 
 func main() {
 	dataDir := flag.String("data-dir", defaultDir(), "credential/config directory")

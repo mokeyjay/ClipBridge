@@ -10,7 +10,7 @@ import (
 	"github.com/mokeyjay/clipbridge/shared/protocol"
 )
 
-// pairingCodeTTLSeconds is the 6-digit code lifetime (prd/04-data-model.md §5.3).
+// pairingCodeTTLSeconds is the 6-digit code lifetime.
 const pairingCodeTTLSeconds = 300
 
 // pendingRequestView is a pending pairing request as shown to the confirming user.

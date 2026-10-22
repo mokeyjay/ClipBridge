@@ -3,7 +3,7 @@
 // connection, and users to their Web console connections. It also tracks
 // heartbeats, evicts connections idle past the offline timeout, and persists
 // last_seen with write throttling. The hub never carries clipboard bodies; it
-// only delivers lightweight notification events (see prd/05-api-and-events.md).
+// only delivers lightweight notification events.
 package wshub
 
 import (
@@ -27,7 +27,7 @@ var Upgrader = websocket.Upgrader{
 	CheckOrigin:     func(r *http.Request) bool { return true },
 }
 
-// Timing constants from prd/12-decisions-and-risks.md §2.
+// Timing constants for the WSS keepalive.
 const (
 	// HeartbeatInterval is how often clients are expected to ping.
 	HeartbeatInterval = 30 * time.Second

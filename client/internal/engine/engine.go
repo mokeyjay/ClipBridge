@@ -180,7 +180,7 @@ type Engine struct {
 	mu   sync.Mutex
 	tofu map[string]string // target deviceID -> trusted key fingerprint
 	// mismatches 记录当前处于「公钥指纹与缓存不一致、同步已阻断」状态的对端，
-	// 供 UI 持续告警;用户重新互验后可 TrustPeer 手动信任新指纹(prd/03 §5.4)。
+	// 供 UI 持续告警;用户重新互验后可 TrustPeer 手动信任新指纹。
 	mismatches map[string]*PeerMismatch
 	// onTOFUChange(若设置)在 TOFU 缓存变化后带副本回调(off-lock)，宿主用它持久化。
 	onTOFUChange func(map[string]string)
@@ -967,7 +967,7 @@ func allowsType(types []protocol.ContentType, ct protocol.ContentType) bool {
 
 // PeerMismatch 描述一台公钥指纹与 TOFU 缓存不一致、同步被阻断的对端设备。
 // 「对端可能已重新配对(合法换钥)」与「服务端替换公钥(攻击)」都表现为此状态，
-// 必须由用户跨设备重新互验后手动决定是否信任(prd/03 §5.4)。
+// 必须由用户跨设备重新互验后手动决定是否信任。
 type PeerMismatch struct {
 	DeviceID   string
 	DeviceName string

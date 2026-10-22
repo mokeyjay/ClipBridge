@@ -1,5 +1,5 @@
 // Package config loads the ClipBridge server's on-disk configuration. These are
-// process-level knobs (listen addresses, runtime dir, trusted proxies). Business
+// process-level knobs (the two listen addresses). Business
 // configuration that the Web console can change lives in SQLite, not here.
 package config
 
@@ -19,13 +19,6 @@ type Config struct {
 	// WebListenAddress hosts the HTTP + WSS Web console. A reverse proxy is
 	// expected to terminate HTTPS in front of it for public exposure.
 	WebListenAddress string `yaml:"web_listen_address"`
-	// RuntimeDir holds the SQLite db, certificates, data/ and logs.
-	RuntimeDir string `yaml:"runtime_dir"`
-	// PublicBaseURL is the externally reachable base URL, shown during pairing.
-	PublicBaseURL string `yaml:"public_base_url"`
-	// TrustedProxyCIDRs lists proxy networks whose forwarded client IP is trusted
-	// for pairing rate limiting on the Web port.
-	TrustedProxyCIDRs []string `yaml:"trusted_proxy_cidrs"`
 }
 
 // Default returns the baseline configuration used when no file is present.
@@ -33,9 +26,6 @@ func Default() Config {
 	return Config{
 		DeviceListenAddress: ":8443",
 		WebListenAddress:    ":8080",
-		RuntimeDir:          "./runtime",
-		PublicBaseURL:       "",
-		TrustedProxyCIDRs:   nil,
 	}
 }
 

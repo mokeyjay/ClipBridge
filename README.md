@@ -8,6 +8,8 @@
 
 _端到端加密 • macOS / Windows • 文本 / 图片 / 文件 / 富文本_
 
+[![Release](https://img.shields.io/github/v/release/mokeyjay/ClipBridge)](https://github.com/mokeyjay/ClipBridge/releases/latest)
+
 </div>
 
 ---
@@ -57,13 +59,13 @@ docker compose logs clipbridge
 
 ### 2. 安装客户端
 
-从 [Releases](https://github.com/mokeyjay/ClipBridge/releases) 下载当前预发布版本 `v0.1.0-beta.5` 对应的压缩包：
+从 [Releases](https://github.com/mokeyjay/ClipBridge/releases/latest) 下载最新版本对应的压缩包（`<版本>` 即发布 tag，如 `v1.0`）：
 
 | 平台 | 下载文件 |
 | --- | --- |
-| macOS 13+（Apple Silicon） | `ClipBridge_v0.1.0-beta.5_macos_arm64.zip` |
-| macOS 13+（Intel） | `ClipBridge_v0.1.0-beta.5_macos_amd64.zip` |
-| Windows 10 22H2+ / 11（amd64） | `ClipBridge_v0.1.0-beta.5_windows_amd64.zip` |
+| macOS 13+（Apple Silicon） | `ClipBridge_<版本>_macos_arm64.zip` |
+| macOS 13+（Intel） | `ClipBridge_<版本>_macos_amd64.zip` |
+| Windows 10 22H2+ / 11（amd64） | `ClipBridge_<版本>_windows_amd64.zip` |
 
 > Windows 10 如果没装过 WebView2 Runtime 需要补一下；Windows 11 已内置。
 
@@ -87,11 +89,13 @@ docker compose logs clipbridge
 ### 升级
 
 ```bash
-# 预发布阶段：先把 docker-compose.yml 中的镜像版本改成新版本号
+# 默认 latest 直接拉取；若在 .env 中固定了 CLIPBRIDGE_VERSION，先改成新版本号
 docker compose pull && docker compose up -d
 ```
 
 数据库迁移在启动时自动完成。升级前的备份方法见 [Docker 部署](./docs/docker.md#升级)。
+
+首个正式版是对外发布的数据基线，不支持从开发期（beta）数据库升级。开发实例请另建数据目录重新初始化，并重新配对设备。
 
 ### 忘记管理员密码
 
@@ -109,7 +113,7 @@ docker compose start clipbridge
 
 - ClipBridge 做的是**在线设备间的实时同步**，不是剪贴板历史云盘——复制时对方不在线，这条内容就不会补发
 - 文件同步以**单个文件**为单位，多个文件不会自动打包
-- 项目目前处于预发布阶段，建议固定镜像版本并定期备份数据卷
+- Docker Compose 默认使用 `latest` 镜像，生产环境建议在 `.env` 中固定 `CLIPBRIDGE_VERSION` 并定期备份数据卷
 
 ## 📚 进阶文档
 

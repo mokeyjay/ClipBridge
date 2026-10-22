@@ -15,8 +15,8 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-// Argon2Params are the Argon2id cost parameters. The defaults are pinned by the
-// PRD (prd/06-server.md §5): m=65536 KiB, t=1, p=4. They are encoded into every
+// Argon2Params are the Argon2id cost parameters. The defaults are pinned at
+// m=65536 KiB, t=1, p=4. They are encoded into every
 // hash so verification stays correct if the defaults are later tuned.
 type Argon2Params struct {
 	MemoryKiB uint32 // memory cost in KiB

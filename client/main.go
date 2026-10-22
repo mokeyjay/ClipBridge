@@ -37,8 +37,9 @@ var trayIcon []byte
 var appIcon []byte
 
 // version is the client version reported to the server and shown on the About tab.
-// 发布时由构建脚本通过 -ldflags "-X main.version=<tag>" 注入，本地默认当前预发布版本。
-var version = "v0.1.0-beta.5"
+// 版本号只来自 git tag：Release 流水线经构建脚本以 -ldflags "-X main.version=<tag>" 注入；
+// 本地构建保持 dev（不触发自动更新检查）。
+var version = "dev"
 
 func main() {
 	// Credential/config directory (overridable for dev), opened with strict perms.
@@ -166,7 +167,7 @@ func main() {
 		Services:    []application.Service{application.NewService(svc), application.NewService(notifService)},
 		Assets:      application.AssetOptions{Handler: spaHandler()},
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: fmt.Sprintf("com.clipbridge.desktop-%x", cfgHash[:8]),
+			UniqueID: fmt.Sprintf("moe.mok.clipbridge-%x", cfgHash[:8]),
 			// 重复启动时把已运行实例的设置窗口带到前台，让用户明白应用已在运行。
 			// 回调在后台 goroutine 触发，窗口操作须回到主线程执行。
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {

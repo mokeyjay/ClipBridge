@@ -70,7 +70,7 @@ func (s *Server) handleUploadItem(w http.ResponseWriter, r *http.Request) {
 
 	// Defensive policy check against the SOURCE device's effective config: the
 	// content type must be permitted and the size within the effective ceiling
-	// (which already folds in the server instance limit). prd/02-architecture §7.
+	// (which already folds in the server instance limit).
 	eff, err := s.store.EffectiveConfig(dev.ID)
 	if err != nil {
 		s.writeError(w, r, http.StatusInternalServerError, protocol.ErrorCode("INTERNAL"), "求值有效配置失败")

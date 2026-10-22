@@ -31,12 +31,16 @@ import (
 	"github.com/mokeyjay/clipbridge/server/web"
 )
 
+// version 由构建注入（Release 流水线与 Dockerfile 传入 git tag），本地构建为 dev。
+var version = "dev"
+
 func main() {
 	dataDir := flag.String("data-dir", "./runtime", "runtime directory for db, certs, data and logs")
 	resetAdmin := flag.Bool("reset-admin-password", false, "reset the admin password, print it, and exit")
 	flag.Parse()
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	log.Info("clipbridge-server", "version", version)
 
 	if err := run(*dataDir, *resetAdmin, log); err != nil {
 		log.Error("server exited with error", "error", err)
@@ -63,7 +67,7 @@ func run(dataDir string, resetAdmin bool, log *slog.Logger) error {
 
 	if resetAdmin {
 		// Offline reset: rotate the admin password, print once, and exit without
-		// starting any listener (prd/06-server.md §3).
+		// starting any listener.
 		creds, err := bootstrap.ResetAdminPassword(st)
 		if err != nil {
 			return err
@@ -152,7 +156,7 @@ func printAdminCredentials(log *slog.Logger, title string, creds *bootstrap.Admi
 	log.Info(title, "username", creds.Username, "password", creds.Password)
 }
 
-// ensureDirs creates the runtime directory layout described in prd/06-server.md.
+// ensureDirs creates the runtime directory layout (certificates/, data/, ...).
 func ensureDirs(dataDir string) error {
 	dirs := []string{
 		dataDir,
