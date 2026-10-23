@@ -169,14 +169,8 @@ func main() {
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: fmt.Sprintf("moe.mok.clipbridge-%x", cfgHash[:8]),
 			// 重复启动时把已运行实例的设置窗口带到前台，让用户明白应用已在运行。
-			// 回调在后台 goroutine 触发，窗口操作须回到主线程执行。
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
-				application.InvokeSync(func() {
-					if app := application.Get(); app != nil {
-						openWindow(app, svc)
-					}
-				})
-			},
+			// 这里只覆盖真正起了第二个进程的情况（Windows 再次双击、直接运行二进制）。
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) { showWindowOnMain(svc) },
 		},
 		Mac: application.MacOptions{
 			// Tray-resident: keep running after the window closes, no Dock icon.
@@ -192,6 +186,15 @@ func main() {
 	// The settings window is created lazily (on first open) and destroyed on close
 	// to save memory; the tray opens or recreates it on demand.
 	newTray(app, svc)
+
+	// macOS 从访达 / 启动台 / Spotlight / `open` 再次启动已在运行的 .app 时，LaunchServices
+	// 不会起第二个进程（SingleInstance 收不到），而是给现有进程发 reopen 事件；
+	// 本应用无 Dock 图标，不处理就毫无反应，因此同样打开设置窗口。
+	if runtime.GOOS == "darwin" {
+		app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) {
+			showWindowOnMain(svc)
+		})
+	}
 
 	// Windows 材质切换：Wails 没有运行时背板 setter，切换偏好后重建窗口即时生效
 	// （关窗即销毁，重开会按新偏好创建;位置尺寸经内存 bounds 保留）。
@@ -220,6 +223,16 @@ func main() {
 	if err := app.Run(); err != nil {
 		log.Fatalf("clipbridge: %v", err)
 	}
+}
+
+// showWindowOnMain 在主线程打开（或唤起）设置窗口，供后台 goroutine 中触发的
+// 回调使用（重复启动、macOS reopen 事件）。
+func showWindowOnMain(svc *guiservice.App) {
+	application.InvokeSync(func() {
+		if app := application.Get(); app != nil {
+			openWindow(app, svc)
+		}
+	})
 }
 
 // openWindow shows the settings window, creating it on demand. The WebView is

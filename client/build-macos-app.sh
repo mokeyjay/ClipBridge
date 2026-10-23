@@ -16,6 +16,8 @@ APP="bin/ClipBridge.app"
 BUNDLE_ID="moe.mok.clipbridge"
 APP_VERSION="${APP_VERSION:-dev}"
 TARGET_ARCH="${TARGET_ARCH:-$(go env GOARCH)}"
+# 最低支持的 macOS 版本：同时用于 cgo 编译目标与 Info.plist 的 LSMinimumSystemVersion
+MACOS_MIN_VERSION="13.0"
 # Info.plist 只接受点分数字：去掉前导 v 与预发布后缀；dev 等非数字版本记为 0.0.0。
 PLIST_VERSION="${APP_VERSION#v}"
 PLIST_VERSION="${PLIST_VERSION%%-*}"
@@ -32,9 +34,17 @@ echo "==> 编译 Go 二进制（arch=${TARGET_ARCH}, version=${APP_VERSION}）"
 # darwin 剪贴板适配依赖 cgo（Cocoa），编译必须开启 CGO
 # -s -w 去掉符号表与 DWARF 调试信息，可减小约 1/3 体积（与 Windows 构建保持一致）
 LDFLAGS="-s -w -X main.version=${APP_VERSION}"
+# clang 默认以本机系统版本为编译目标，不显式指定会导致产物在旧版 macOS 上无法运行。
+# 写进 CGO_CFLAGS/CGO_LDFLAGS（而非仅 MACOSX_DEPLOYMENT_TARGET），可让 Go 构建缓存随之失效；
+# 显式设置 CGO_CFLAGS 会覆盖 Go 默认的 "-O2 -g"，故一并保留。
+export CGO_CFLAGS="-O2 -g -mmacosx-version-min=${MACOS_MIN_VERSION}"
+export CGO_LDFLAGS="-mmacosx-version-min=${MACOS_MIN_VERSION}"
+# Wails beta 起 WKWebView 透明（drawsBackground）属于私有 API，需 private_mac_apis 标签才编入；
+# 缺少该标签时 WebView 不透明，会盖住 Liquid Glass 背板。
+GO_TAGS="private_mac_apis"
 build_arch() {
   # 按指定架构编译单架构二进制到 $1（-trimpath 去除本机路径，产物可复现且更小）
-  CGO_ENABLED=1 GOOS=darwin GOARCH="$2" go build -trimpath -ldflags "${LDFLAGS}" -o "$1" .
+  CGO_ENABLED=1 GOOS=darwin GOARCH="$2" go build -trimpath -tags "${GO_TAGS}" -ldflags "${LDFLAGS}" -o "$1" .
 }
 mkdir -p bin
 if [ "$TARGET_ARCH" = "universal" ]; then
@@ -75,7 +85,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>${PLIST_VERSION}</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>icon</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>${MACOS_MIN_VERSION}</string>
   <!-- 菜单栏常驻、无 Dock 图标 -->
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>

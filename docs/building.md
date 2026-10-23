@@ -64,6 +64,8 @@ open bin/ClipBridge.app
 
 脚本构建前端、编译当前架构的 Go 二进制、组装 `.app` 并进行 ad-hoc 签名。发布流水线按芯片分别以 `TARGET_ARCH=arm64` / `amd64` 构建两个单架构 `.app`；`universal` 会用 `lipo` 合并双架构，仅供本地需要时使用。
 
+编译时固定带 `-tags private_mac_apis`：Wails 把 WebView 透明等私有 macOS API 放在该标签之后，缺少它窗口的 Liquid Glass 背景会被不透明的 WebView 遮住。产物最低支持 macOS 13.0。
+
 可用环境变量：
 
 | 变量 | 默认值 | 说明 |

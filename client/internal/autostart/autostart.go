@@ -1,5 +1,5 @@
 // Package autostart 负责桌面客户端的「开机自启」开关。各平台的具体机制见
-// autostart_windows.go（注册表 Run 键）、autostart_darwin.go（用户级 LaunchAgent）
+// autostart_windows.go（注册表 Run 键）、autostart_darwin.go（SMAppService 登录项，裸二进制回退 LaunchAgent）
 // 与 autostart_other.go（不支持的平台）；本文件放跨平台共用的写入校验。
 package autostart
 
