@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 从 macOS/Linux 交叉编译 Windows 便携客户端（CGO-free）。
-# Wails v3 的 Windows 后端是纯 Go（go-winloader 加载 WebView2），因此无需 mingw，
+# Wails v3 的 Windows 后端是纯 Go（直接调用 WebView2），因此无需 mingw，
 # 直接 CGO_ENABLED=0 GOOS=windows 即可产出单文件 .exe。
 #
 # 用法：在 client/ 目录执行  ./build-windows.sh
@@ -31,7 +31,7 @@ echo "==> 生成 Windows 资源（图标置于资源 ID 3 + 版本信息 + GUI �
 # 与通知代码一致；旧的 go-winres simply 放在别的 ID，会导致通知中心不显示应用图标。
 # 用 go run 固定到与库一致的版本，保持脚本自包含（无需预装 wails3）。
 RES_VERSION="${APP_VERSION#v}"
-WAILS3="go run github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.34"
+WAILS3="go run github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0"
 ICO="build/windows/icon.ico"
 # 1) 由 PNG 生成多尺寸 .ico（generate syso 需要 .ico，不接受 png）
 # Wails CLI 会默认同时生成 macOS icon.icns；显式清空 macfilename，

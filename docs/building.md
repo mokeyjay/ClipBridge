@@ -132,7 +132,7 @@ npm run build
 
 ```bash
 cd client
-go run github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.34 \
+go run github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0 \
   generate bindings -d frontend/bindings -ts
 cd frontend
 npm run build
