@@ -6,8 +6,8 @@
 
 | 依赖 | 版本 / 要求 | 用途 |
 | --- | --- | --- |
-| Go | 1.27.3+（`go.work` 的 `toolchain` 指令会自动拉取） | 三个 Go 模块、服务端与客户端 |
-| Node.js | 26+ | Web 控制台与桌面客户端前端 |
+| Go | 1.27.5+（`go.work` / `go.mod` 的 `go` 指令要求最低安全补丁；`GOTOOLCHAIN=auto` 时会自动拉取） | 三个 Go 模块、服务端与客户端 |
+| Node.js | 26.15.0+（最新 LTS 系列） | Web 控制台与桌面客户端前端 |
 | npm | 随 Node.js | 锁文件安装与前端构建 |
 | macOS | 13+ | 构建 macOS 客户端 |
 | Xcode Command Line Tools | 当前稳定版 | macOS cgo、`lipo`、`codesign`、图标工具 |
