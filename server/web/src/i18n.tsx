@@ -9,6 +9,7 @@ type Dict = Record<string, string>;
 const zh: Dict = {
   appName: "剪驿",
   appTitle: "剪驿控制台",
+  appTagline: "跨网络 · 端到端加密剪贴板同步",
   login: "登录",
   logout: "退出登录",
   username: "用户名",
@@ -144,6 +145,7 @@ const zh: Dict = {
 const en: Dict = {
   appName: "ClipBridge",
   appTitle: "ClipBridge Console",
+  appTagline: "Cross-network · E2EE clipboard sync",
   login: "Login",
   logout: "Log out",
   username: "Username",

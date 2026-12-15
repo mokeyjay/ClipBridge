@@ -35,7 +35,7 @@ export function Login({ onLoggedIn, onCancel }: { onLoggedIn: (role: "admin" | "
         <div className="w-full max-w-sm">
           <div className="mb-6 text-center">
             <h1 className="font-display text-3xl font-bold text-foreground">{t("appName")}</h1>
-            <p className="mt-1 text-sm text-foreground-secondary">端到端加密 · 自托管剪贴板同步</p>
+            <p className="mt-1 text-sm text-foreground-secondary">{t("appTagline")}</p>
           </div>
           <Card className="surface-card rounded-2xl">
             <Card.Content className="p-6">

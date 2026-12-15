@@ -4,36 +4,41 @@
 
 # 剪驿 ClipBridge
 
-**自托管的跨设备剪贴板同步工具**
+**跨网络、自托管的加密剪贴板同步工具**
 
-_端到端加密 • macOS / Windows • 文本 / 图片 / 文件 / 富文本_
+_跨网络实时同步 • 端到端加密 • macOS / Windows • 文本 / 图片 / 文件 / 富文本_
 
-[![Release](https://img.shields.io/github/v/release/mokeyjay/ClipBridge)](https://github.com/mokeyjay/ClipBridge/releases/latest)
+[![Release](https://img.shields.io/github/v/release/mokeyjay/ClipBridge?logo=github)](https://github.com/mokeyjay/ClipBridge/releases/latest)
+[![Release CI](https://img.shields.io/github/actions/workflow/status/mokeyjay/ClipBridge/release.yml?label=Release%20CI&logo=githubactions&logoColor=white)](https://github.com/mokeyjay/ClipBridge/actions/workflows/release.yml)
+[![Docker](https://img.shields.io/badge/GHCR-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white)](https://github.com/mokeyjay/ClipBridge/pkgs/container/clipbridge)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/mokeyjay/ClipBridge?filename=server/go.mod&logo=go&logoColor=white)](./go.work)
+[![License](https://img.shields.io/github/license/mokeyjay/ClipBridge)](./LICENSE)
 
 </div>
 
 ---
 
 <div align="center">
-<img src="./app.png" alt="剪驿 ClipBridge  主界面" width="500">
+<img src="./app.jpg" alt="剪驿 ClipBridge 主界面" width="500">
 </div>
 
-剪驿为 macOS 与 Windows 提供无缝、私密的跨设备剪贴板体验  
-内容在设备之间自然流转，无需改变既有的复制与粘贴习惯  
-所有剪贴板内容均在离开设备前完成端到端加密，并且只在目标设备上解密  
-自托管服务端仅承担密文中继，始终无法读取内容本身
+不局限于同一局域网，剪驿通过轻量自托管中继，为 macOS 与 Windows 提供跨网络的实时剪贴板同步体验  
+无论是在公司与家里、热点与宽带之间，复制与粘贴都能自然衔接，无需改变既有习惯  
+所有剪贴板内容均在离开设备前完成端到端加密，并仅在目标设备上解密  
+自托管服务端只承担临时密文中继，送达即删，始终无法读取内容本身
 
 ## ✨ 特性
 
 | 能力 | 说明 |
 | --- | --- |
+| 🌐 **跨网络同步** | 不受同一局域网限制，公网、跨网段、公司与家里随时实时同步 |
 | 🔐 **端到端加密** | 内容在设备上加密，服务端无法解密，只能看到「谁发给谁、多大、什么类型」 |
 | 🏠 **完全自托管** | 单容器 + SQLite，一条 `docker compose up -d` 跑起来 |
 | 📋 **类型丰富** | 文本、图片、单个文件、富文本（RTF / HTML）都能同步 |
 | 🖥️ **原生客户端** | macOS 菜单栏 + Windows 托盘应用，安静地待在后台 |
 | 🧭 **同步策略** | 可按账号、按设备控制同步类型、大小上限和同步方向 |
 | 🧹 **不留历史** | 内容只投递给当前在线的设备，送达即从服务器删除 |
-| 🌐 **Web 控制台** | 用户、设备、配对、日志都在浏览器里管理 |
+| 🎛️ **Web 控制台** | 用户、设备、配对、日志都在浏览器里管理 |
 
 ## 🚀 快速开始
 
