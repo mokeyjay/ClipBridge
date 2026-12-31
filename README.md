@@ -117,3 +117,7 @@ docker compose start clipbridge
 - [配置参考](./docs/configuration.md) —— 服务端 `config.yaml`、策略层级、客户端配置与文件位置
 - [安全模型](./docs/security.md) —— 加密流程、信任建立、服务端能看到什么
 - [自行编译](./docs/building.md) —— 工具链、各平台构建与开发脚本
+
+## 鸣谢
+
+[LinuxDO](https://linux.do/)
